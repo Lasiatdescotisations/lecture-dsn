@@ -1,0 +1,5 @@
+node_modules/
+*.txt
+*.dsn
+*.edi
+*.xlsx

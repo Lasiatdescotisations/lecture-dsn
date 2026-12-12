@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture des DSN</title>
+<meta name="claude:search" content="Outil local de lecture des DSN mensuelles pour l'audit social et paie. On dépose les fichiers DSN, on choisit les contrôles et leurs paramètres, et la page produit un classeur de tests et un kit d'audit prérempli, sans rien envoyer en ligne. Interface claire à cartes, onglets Analyse, Paramètres et À propos.">
+<meta name="theme-color" content="#0d6656">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d6656'/%3E%3Cpath d='M10 7h9l4 4v14H10z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M13 15h7M13 19h7' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--bg:#f5f4f0;--surface:#fff;--surface-2:#f0eee9;--line:#e2dfd8;--line-2:#d3cfc6;--ink:#17191c;--ink-2:#4f5157;--muted:#686963;
+--accent:#0d6656;--accent-2:#0a5244;--accent-soft:#e1efeb;--accent-ink:#fff;--stop:#c2362b;--stop-soft:#f9e6e3;--warn-ink:#b2461a;--warn-soft:#fcebe2;
+--shadow:0 1px 2px rgba(20,20,10,.05),0 4px 16px rgba(20,20,10,.05);--r:10px;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--brand:'Cinzel','Trajan Pro',Georgia,serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141513;--surface:#1c1d1b;--surface-2:#232421;--line:#30312d;--line-2:#3c3d38;--ink:#efeee9;--ink-2:#c1c0b7;--muted:#a09f97;--accent:#3bb99e;--accent-2:#4cc8ad;--accent-soft:#18332d;--accent-ink:#0b1210;--stop:#ef6f62;--stop-soft:#3a1d1a;--warn-ink:#f2925f;--warn-soft:#3a2418;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141513;--surface:#1c1d1b;--surface-2:#232421;--line:#30312d;--line-2:#3c3d38;--ink:#efeee9;--ink-2:#c1c0b7;--muted:#a09f97;--accent:#3bb99e;--accent-2:#4cc8ad;--accent-soft:#18332d;--accent-ink:#0b1210;--stop:#ef6f62;--stop-soft:#3a1d1a;--warn-ink:#f2925f;--warn-soft:#3a2418;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+input[type=text],input[type=number]{background:var(--surface);border:1px solid var(--line-2);border-radius:7px;padding:8px 10px;width:100%;font-size:16px;min-height:40px}
+input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+:where(button,a,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 20px;height:56px}
+.brand{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand .txt{font-family:var(--brand);font-weight:600;letter-spacing:.05em;font-size:17px}
+.mark{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+.nav{display:flex;gap:2px;height:100%}
+.nav button{display:flex;align-items:center;padding:0 13px;background:none;border:0;color:var(--ink-2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.nav button:hover{color:var(--ink)}
+.nav button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.nav .count{margin-left:6px;font-size:11px;background:var(--warn-soft);color:var(--warn-ink);border-radius:20px;padding:1px 7px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+.lockp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;color:var(--accent);font-weight:600}
+@media (max-width:700px){.top{padding:0 12px;gap:8px}.brand .txt{display:none}.top-right .v,.lockp .lt{display:none}.nav button{padding:0 9px}}
+.wrap{max-width:1240px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start}
+.col{display:grid;gap:14px}
+.sticky{position:sticky;top:76px;display:grid;gap:14px}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
+@media (max-width:700px){.wrap{padding:12px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.card h2{margin:0 0 12px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11px}
+.card h2 .sp{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;display:flex;gap:6px;align-items:center}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+label.f{display:block;font-size:12.5px;color:var(--ink-2);font-weight:500}
+label.f>span{display:block;margin-bottom:4px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:620px){.row{grid-template-columns:minmax(0,1fr)}}
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:9px 14px;font-weight:500;min-height:40px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.primary:hover{background:var(--accent-2)}
+.btn.sm{padding:5px 10px;font-size:12.5px;min-height:32px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.wide{width:100%;justify-content:center;min-height:46px;font-size:15px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#drop{border:1.5px dashed var(--line-2);border-radius:var(--r);background:var(--surface-2);padding:26px 20px;display:grid;justify-items:center;text-align:center;gap:10px;transition:background .15s,border-color .15s}
+#drop.on{border-color:var(--accent);background:var(--accent-soft)}
+#drop .ico{width:46px;height:46px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+#drop b{font-size:16px}
+#drop p{margin:0;color:var(--ink-2);max-width:56ch;font-size:13px}
+.flist{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.flist:empty{display:none}
+.chip{font-size:12px;border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;background:var(--surface)}
+.chip b{color:var(--accent)}
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.t{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:start;border:1px solid var(--line-2);border-radius:var(--r);padding:10px 12px;cursor:pointer;background:var(--surface);min-height:46px}
+.t:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.t input{position:absolute;opacity:0;width:1px;height:1px}
+.t .sw{margin-top:2px;width:34px;height:20px;border-radius:999px;background:var(--line-2);position:relative;transition:background .15s}
+.t .sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.t input:checked~.sw{background:var(--accent)}
+.t input:checked~.sw::after{left:17px}
+.t input:focus-visible~.sw{outline:2px solid var(--accent);outline-offset:2px}
+.t b{font-weight:600;font-size:13.5px}
+.t .ref{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
+.t small{display:block;color:var(--ink-2);font-size:12px}
+.result{padding:0;overflow:hidden}
+.res-top{padding:18px;background:linear-gradient(180deg,var(--accent-soft),transparent)}
+.res-lab{font-size:12px;color:var(--ink-2);font-weight:500}
+.res-big{font-size:34px;font-weight:600;letter-spacing:-.02em;color:var(--accent);margin:2px 0;line-height:1.1}
+.res-sub{font-size:12.5px;color:var(--ink-2)}
+.sec{border-top:1px solid var(--line);padding:14px 18px}
+.sec h3{margin:0 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kvl{display:grid;gap:7px;font-size:13px}
+.kvl div{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.badge{font-size:11px;font-weight:600;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.badge.ok{background:var(--accent-soft);color:var(--accent)}
+.badge.ko{background:var(--stop-soft);color:var(--stop)}
+.badge.w{background:var(--warn-soft);color:var(--warn-ink)}
+.badge.off{background:var(--surface-2);color:var(--muted)}
+.msg{font-size:12.5px;color:var(--ink-2);margin:10px 0 0}
+.msg.err{background:var(--stop-soft);color:var(--stop);border-radius:8px;padding:9px 12px;font-weight:500}
+.prog{height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:6px;font-weight:600;border-bottom:1px solid var(--line-2)}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.unit{display:flex!important;align-items:center;gap:8px;margin:0!important}.unit em{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:13px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--accent);margin:2px 0 0;flex:none}
+.def{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:4px}
+.mod{color:var(--warn-ink);font-weight:600}
+.card.dim .row{opacity:.55}
+.about p,.about li{font-size:14px;line-height:1.6;max-width:72ch}
+.about h3{margin:16px 0 4px;font-size:14px}
+.about ul{padding-left:18px;margin:6px 0}
+@media(max-width:600px){table{font-size:12.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></span><span class="txt">Lecture DSN</span></div>
+  <nav class="nav" aria-label="Sections">
+    <button type="button" data-v="analyse" class="on">Analyse</button>
+    <button type="button" data-v="params">Paramètres<span class="count" id="modCount" hidden>0</span></button>
+    <button type="button" data-v="apropos">À propos</button>
+  </nav>
+  <div class="top-right"><span class="lockp" title="Les fichiers ne quittent pas cet ordinateur"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lt">Traitement local</span></span><span class="v" id="ver"></span></div>
+</header>
+
+<main class="wrap">
+<div id="v-analyse" class="grid">
+  <div class="col">
+    <section class="card">
+      <h2><span class="n">1</span>Fichiers DSN<span class="sp" id="fcount"></span></h2>
+      <div id="drop" tabindex="0">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+        <b>Glissez ici le dossier des DSN</b>
+        <p>Un sous-dossier par société : son nom devient le code de la société. Fichiers .txt, .dsn ou .edi. Les doublons et les fichiers qui ne sont pas des DSN sont écartés.</p>
+        <div class="bar" style="justify-content:center">
+          <button type="button" class="btn" id="pickDir">Choisir un dossier</button>
+          <button type="button" class="btn" id="pickFiles">Choisir des fichiers</button>
+        </div>
+      </div>
+      <div class="flist" id="files"></div>
+      <input type="file" id="inDir" webkitdirectory directory multiple hidden>
+      <input type="file" id="inFiles" multiple accept=".txt,.dsn,.edi" hidden>
+    </section>
+    <section class="card">
+      <h2><span class="n">2</span>Contrôles à inclure<span class="sp"><button type="button" class="btn sm" id="allOn">Tout inclure</button><button type="button" class="btn sm" id="allOff">Tout exclure</button></span></h2>
+      <div class="tests" id="tests"></div>
+      <p class="hint">Les seuils et durées de chaque contrôle se règlent dans l'onglet Paramètres.</p>
+    </section>
+    <section class="card" id="resTests" hidden>
+      <h2>Résultats par contrôle</h2>
+      <div class="scroll"><table class="stack" id="tTests"><thead><tr><th>Contrôle</th><th>Statut</th><th>Détail</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section class="card" id="resSoc" hidden>
+      <h2>Sociétés</h2>
+      <div class="scroll"><table id="tSoc"><thead><tr><th>Code</th><th>SIREN</th><th>IDCC</th><th>Mois</th><th>Salariés</th><th>FNAL</th><th>CFP</th><th>VM</th><th>Taux</th></tr></thead><tbody></tbody></table></div>
+      <p class="hint">« À analyser » compare les taux déclarés à l'effectif moyen de la période, sans gel des seuils : c'est un point de départ.</p>
+      <details style="margin-top:10px"><summary class="hint" style="cursor:pointer;min-height:32px;display:flex;align-items:center">Fichiers lus</summary><div class="scroll"><table id="tFiles"><thead><tr><th>Fichier</th><th>Statut</th></tr></thead><tbody></tbody></table></div></details>
+    </section>
+  </div>
+  <div class="sticky">
+    <section class="card">
+      <h2><span class="n">3</span>Mission</h2>
+      <label class="f"><span>Code client</span><input type="text" id="code" value="CLIENT-001" autocomplete="off"></label>
+      <p class="hint">Un code, jamais le nom : il apparaît dans les noms de fichiers.</p>
+      <div style="margin-top:12px"><button type="button" class="btn primary wide" id="go" disabled>Analyser les DSN</button></div>
+      <div class="prog" id="prog" hidden><i></i></div>
+      <p class="msg" id="status" role="status" aria-live="polite">Déposez des DSN pour commencer.</p>
+    </section>
+    <section class="card result" id="out" hidden>
+      <div class="res-top">
+        <div class="res-lab">Contrôles avec des points à examiner</div>
+        <div class="res-big" id="rBig">0</div>
+        <div class="res-sub" id="rSub"></div>
+      </div>
+      <div class="sec"><h3>Synthèse</h3><div class="kvl" id="kvl"></div></div>
+      <div class="sec"><h3>Fichiers produits</h3>
+        <div class="bar"><a class="btn primary" id="dlKit">Kit prérempli</a><a class="btn" id="dlTests">Classeur de tests</a></div>
+        <p class="hint">Salariés désignés par un identifiant tiré du NIR, non réversible<span id="iniNote">, précédé des initiales</span>. Les paramètres utilisés figurent dans l'onglet « Paramètres » du classeur de tests.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="v-params" hidden>
+  <div class="bar" style="justify-content:space-between;margin-bottom:14px">
+    <p class="hint" style="margin:0;max-width:70ch">Les réglages sont gardés dans ce navigateur. Les valeurs par défaut reprennent le droit commun ; un accord collectif peut prévoir autre chose.</p>
+    <button type="button" class="btn sm" id="reset">Revenir aux valeurs par défaut</button>
+  </div>
+  <div class="pgrid" id="pgrid"></div>
+</div>
+
+<div id="v-apropos" hidden>
+  <section class="card about">
+    <h2>À propos</h2>
+    <p>Cette page lit les déclarations sociales nominatives (DSN) mensuelles au format texte et réalise une série de contrôles d'audit social et paie sur la totalité des salariés. Elle produit deux classeurs Excel : un classeur de tests détaillés et un kit d'audit prérempli.</p>
+    <h3>Confidentialité</h3>
+    <ul>
+      <li>Tout le traitement se fait dans ce navigateur. Aucun fichier ni aucune donnée n'est envoyé à un serveur, et la page fonctionne hors connexion.</li>
+      <li>Dans les résultats, les salariés sont désignés par un identifiant de 4 caractères tiré du NIR (empreinte non réversible), avec ou sans initiales selon le réglage.</li>
+    </ul>
+    <h3>Ce que l'outil ne fait pas</h3>
+    <ul>
+      <li>Il ne contrôle pas les minima conventionnels ni le SMIC, car le salaire de base déclaré est réduit par les absences. Ce contrôle se fait sur les bulletins.</li>
+      <li>Il ne connaît pas le gel des seuils d'effectif sur 5 ans : les écarts de taux sont des pistes à confirmer.</li>
+      <li>L'effectif utilisé est le nombre de salariés présents en fin de mois, hors mandataires, et non l'effectif moyen au sens de la sécurité sociale.</li>
+      <li>Une alerte n'est pas un constat : chaque ligne se vérifie sur pièces.</li>
+    </ul>
+    <h3>Composants</h3>
+    <p class="hint" id="licences">Logiciel libre sous licence MIT, fourni sans garantie. Intègre JSZip 3.10.1 et ExcelJS 4.4.0 (licence MIT).</p>
+  </section>
+</div>
+</main>
+
+<script>/*JSZIP*/</script>
+<script>/*EXCELJS*/</script>
+<script>/*CORE*/</script>
+<script>const KIT_B64="/*KIT*/";</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const D = DSN.DEFAUTS, KEY = "lecture-dsn-params-v1", HAS_KIT = KIT_B64.length > 100;
+$("ver").textContent = "v" + DSN.VERSION.split(" ")[0];
+const TESTS = [
+  ["hs", "Heures supplémentaires", "Cumul annuel par salarié et dépassement du contingent", "C312"],
+  ["cdd", "Contrats à durée déterminée", "Durée, motif, poursuite après le terme, carence", "C304 · C305"],
+  ["tp", "Temps partiel", "Durée sous le minimum légal, hors alternance", "C306"],
+  ["mineurs", "Salariés mineurs", "Moins de 18 ans pendant la période", "C204"],
+  ["multi", "Plusieurs sociétés", "Même salarié déclaré par deux sociétés le même mois", "C317"],
+  ["taux", "Taux URSSAF par société", "FNAL, CFP et versement mobilité comparés à l'effectif", "C419"],
+  ["qualite", "Qualité de la DSN", "Classification, motifs et dates manquants", "C420"],
+  ["sorties", "Fins de contrat", "Liste des sorties et de leur motif", "C501 à C511"],
+  ["mensuel", "Totaux mensuels", "Brut et versements par établissement", "C418"]];
+const PARAMS = [
+  ["Heures supplémentaires", "hs", [["contingent", "Contingent annuel", "h", 1, "220 h à défaut d'accord collectif."], ["majoration", "Majoration pour estimer le taux de base", "coef.", .05, "Le montant des heures payées est divisé par ce coefficient."]]],
+  ["Contrats à durée déterminée", "cdd", [["cddMax", "Durée maximale, renouvellements compris", "mois", 1, "18 mois en droit commun ; un accord de branche peut fixer autre chose."], ["carence", "Carence : fraction du contrat précédent", "1 / x", 1, "3 = un tiers de la durée. 0 désactive le contrôle de carence."], ["tolFin", "Tolérance après la fin prévue", "jours", 1, "Écart admis avant de signaler un contrat poursuivi après son terme."]]],
+  ["Temps partiel", "tp", [["tpHebdo", "Durée minimale", "h / sem.", .5, "24 h par semaine à défaut d'accord de branche, soit 104 h par mois."]]],
+  ["Taux URSSAF", "taux", [["seuilFnal", "FNAL déplafonné à partir de", "salariés", 1, "50 salariés."], ["seuilCfp", "Formation continue à 1 % à partir de", "salariés", 1, "11 salariés."], ["seuilVm", "Versement mobilité à partir de", "salariés", 1, "11 salariés, dans les zones où il est institué."]]],
+  ["Chiffrage", null, [["charges", "Taux de charges patronales", "du brut", .01, "Appliqué au rappel estimé des heures au-delà du contingent : 0,42 = 42 %."]]]];
+let P = JSON.parse(JSON.stringify(D)), kitBytes = null, kitLabel = "";
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) { P = Object.assign(P, s); P.tests = Object.assign({}, D.tests, s.tests || {}); } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
+const fr = v => String(v).replace(".", ",");
+function drawTests() {
+  $("tests").innerHTML = TESTS.map(([k, t, d, r]) => `<label class="t"><input type="checkbox" data-t="${k}"${P.tests[k] ? " checked" : ""}><span class="sw" aria-hidden="true"></span><span><b>${t}</b><span class="ref">${r}</span><small>${d}</small></span></label>`).join("");
+}
+function drawParams() {
+  const cards = PARAMS.map(([titre, tk, fs]) => { const off = tk && !P.tests[tk];
+    return `<section class="card${off ? " dim" : ""}"><h2>${titre}${tk ? `<span class="sp"><span class="badge ${off ? "off" : "ok"}">${off ? "Contrôle exclu" : "Contrôle inclus"}</span></span>` : ""}</h2>
+      <div class="row">${fs.map(([k, l, u, st, h]) => `<label class="f"><span>${l}</span><span class="unit"><input type="number" inputmode="decimal" step="${st}" min="0" data-p="${k}" value="${P[k]}"><em>${u}</em></span><span class="def">${h}${P[k] !== D[k] ? ` <span class="mod">Modifié, défaut ${fr(D[k])}.</span>` : ""}</span></label>`).join("")}</div></section>`; });
+  cards.push(`<section class="card"><h2>Confidentialité et kit</h2>
+    <label class="chk"><input type="checkbox" id="pIni"${P.initiales ? " checked" : ""}><span><b>Afficher les initiales des salariés</b><span class="def">Décoché : seul l'identifiant de 4 caractères tiré du NIR apparaît dans les résultats.</span></span></label>
+    <div style="margin-top:14px"><div class="bar"><button type="button" class="btn sm" id="pickKit">${HAS_KIT ? "Utiliser un autre kit" : "Choisir un kit d'audit à préremplir"}</button><button type="button" class="btn sm" id="noKit"${kitBytes ? "" : " hidden"}>${HAS_KIT ? "Revenir au kit intégré" : "Ne pas utiliser de kit"}</button></div>
+    <span class="def">${kitBytes ? "Kit utilisé : " + esc(kitLabel) : HAS_KIT ? "Kit d'audit social v2 intégré à la page." : "Aucun kit : seul le classeur de tests est produit. Le kit doit avoir le format du kit v2 (onglets Mission, Entités, Contrôles, Constats, Détail constats)."}</span><input type="file" id="inKit" accept=".xlsx" hidden></div></section>`);
+  $("pgrid").innerHTML = cards.join("");
+  const mods = Object.keys(D).filter(k => k !== "tests" && P[k] !== D[k]).length + TESTS.filter(t => P.tests[t[0]] !== D.tests[t[0]]).length;
+  $("modCount").hidden = !mods; $("modCount").textContent = mods; $("modCount").title = mods + " réglage(s) modifié(s)";
+}
+$("tests").addEventListener("change", e => { const k = e.target.dataset.t; if (k) { P.tests[k] = e.target.checked; save(); drawParams(); } });
+$("allOn").onclick = () => { TESTS.forEach(t => P.tests[t[0]] = true); save(); drawTests(); drawParams(); };
+$("allOff").onclick = () => { TESTS.forEach(t => P.tests[t[0]] = false); save(); drawTests(); drawParams(); };
+$("pgrid").addEventListener("change", async e => {
+  const t = e.target;
+  if (t.dataset.p) { const v = parseFloat(String(t.value).replace(",", ".")); if (isFinite(v) && v >= 0) { P[t.dataset.p] = v; save(); } drawParams(); }
+  else if (t.id === "pIni") { P.initiales = t.checked; save(); drawParams(); }
+  else if (t.id === "inKit" && t.files[0]) { kitBytes = new Uint8Array(await t.files[0].arrayBuffer()); kitLabel = t.files[0].name; drawParams(); }
+});
+$("pgrid").addEventListener("click", e => { if (e.target.id === "pickKit") $("inKit").click(); if (e.target.id === "noKit") { kitBytes = null; drawParams(); } });
+$("reset").onclick = () => { P = JSON.parse(JSON.stringify(D)); save(); drawTests(); drawParams(); };
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["analyse", "params", "apropos"].forEach(v => $("v-" + v).hidden = v !== b.dataset.v);
+  scrollTo(0, 0);
+});
+let files = [], urls = [];
+const ok = /\.(txt|dsn|edi)$/i;
+function show() {
+  const n = files.length, sz = files.reduce((a, f) => a + f.file.size, 0), socs = new Map();
+  files.forEach(f => { const p = f.path.split("/"), k = p.length > 1 ? p[p.length - 2] : "Fichiers"; socs.set(k, (socs.get(k) || 0) + 1); });
+  $("fcount").textContent = n ? `${n} fichier(s) · ${(sz / 1048576).toFixed(1).replace(".", ",")} Mo` : "";
+  $("files").innerHTML = n ? [...socs].map(([k, v]) => `<span class="chip"><b>${esc(k)}</b> ${v}</span>`).join("") : "";
+  $("go").disabled = !n; status(n ? "Prêt : vérifiez les contrôles inclus, puis lancez l'analyse." : "Déposez des DSN pour commencer.");
+}
+function setFiles(list) { files = list.filter(f => ok.test(f.path)); show(); }
+$("pickDir").onclick = () => $("inDir").click();
+$("pickFiles").onclick = () => $("inFiles").click();
+$("inDir").onchange = e => setFiles([...e.target.files].map(f => ({path: f.webkitRelativePath || f.name, file: f})));
+$("inFiles").onchange = e => setFiles([...e.target.files].map(f => ({path: f.name, file: f})));
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("on"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("on"); }));
+function readEntry(entry, path, out) {
+  return new Promise(res => {
+    if (entry.isFile) entry.file(f => { out.push({path: path + entry.name, file: f}); res(); }, () => res());
+    else if (entry.isDirectory) { const rd = entry.createReader(), all = [];
+      const next = () => rd.readEntries(async ents => { if (!ents.length) { for (const en of all) await readEntry(en, path + entry.name + "/", out); res(); } else { all.push(...ents); next(); } }, () => res());
+      next(); }
+    else res();
+  });
+}
+drop.addEventListener("drop", async e => {
+  const items = [...(e.dataTransfer.items || [])], out = [];
+  if (items.length && items[0].webkitGetAsEntry) { for (const it of items) { const en = it.webkitGetAsEntry(); if (en) await readEntry(en, "", out); } }
+  else for (const f of e.dataTransfer.files) out.push({path: f.name, file: f});
+  setFiles(out);
+});
+function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function status(t, err) { $("status").textContent = t; $("status").className = err ? "msg err" : "msg"; }
+const prog = p => { $("prog").hidden = p === null; if (p !== null) $("prog").firstChild.style.width = Math.round(p * 100) + "%"; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+const safe = s => s.replace(/[^\w\-]+/g, "_");
+$("go").onclick = async () => {
+  if (!Object.values(P.tests).some(Boolean)) { status("Aucun contrôle n'est inclus.", true); return; }
+  $("go").disabled = true; ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = true); urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  try {
+    const code = $("code").value.trim() || "CLIENT-001", data = [];
+    for (let i = 0; i < files.length; i++) { if (i % 5 === 0) { status(`Lecture des fichiers : ${i} sur ${files.length}`); prog(i / files.length * .7); await tick(); }
+      data.push({path: files[i].path, bytes: new Uint8Array(await files[i].file.arrayBuffer())}); }
+    status("Analyse des déclarations…"); prog(.75); await tick();
+    const A = DSN.analyser(data, P), S = DSN.societes(A), R = DSN.tests(A), Y = DSN.synthese(A, S, R);
+    status("Préparation des classeurs…"); prog(.88); await tick();
+    const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const tBuf = await DSN.ecrireTests(ExcelJS, A, S, R, code), u2 = URL.createObjectURL(new Blob([tBuf], {type})); urls.push(u2);
+    Object.assign($("dlTests"), {href: u2, download: `Tests_DSN_${safe(code)}.xlsx`});
+    const kit = kitBytes || (HAS_KIT ? b64(KIT_B64) : null);
+    $("dlKit").hidden = !kit;
+    if (kit) { const kBuf = await DSN.remplirKit(JSZip, DOMParser, XMLSerializer, kit, A, S, R, code), u1 = URL.createObjectURL(new Blob([kBuf], {type})); urls.push(u1);
+      Object.assign($("dlKit"), {href: u1, download: `Kit_${safe(code)}_prerempli.xlsx`}); }
+    render(A, S, R, Y); prog(null);
+    ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false);
+    status(`Terminé : ${Y.decls} déclarations, ${Y.societes} sociétés, ${Y.periode}.`);
+  } catch (err) { prog(null); status("Erreur : " + err.message, true); console.error(err); }
+  $("go").disabled = !files.length;
+};
+function render(A, S, R, Y) {
+  const c = P.contingent, T = P.tests, sans = Y.classif.reduce((a, x) => a + x[1], 0), tot = Y.classif.reduce((a, x) => a + x[2], 0);
+  const L = [
+    ["hs", "Heures supplémentaires", Y.hs_sal ? "ko" : "ok", Y.hs_sal ? "Non conforme" : "Conforme", `${Y.hs_sal} salariés au-delà de ${c} h, soit ${Y.hs_h} h au-delà ; ${Y.hs_proj} au-delà en projection annuelle.`, Y.hs_sal],
+    ["cdd", "CDD", Y.cdd_al ? "w" : "ok", Y.cdd_al ? "À examiner" : "Conforme", `${Y.cdd} CDD distincts, dont ${Y.cdd_al} avec alerte.`, Y.cdd_al],
+    ["tp", `Temps partiel sous ${fr(P.tpHebdo)} h`, Y.tp ? "w" : "ok", Y.tp ? "À examiner" : "Conforme", `${Y.tp} salarié(s).`, Y.tp],
+    ["mineurs", "Mineurs", Y.mineurs ? "w" : "ok", Y.mineurs ? "À examiner" : "Conforme", `${Y.mineurs} salarié(s) de moins de 18 ans.`, Y.mineurs],
+    ["multi", "Plusieurs sociétés", Y.multi ? "w" : "ok", Y.multi ? "À examiner" : "Conforme", `${Y.multi} cas le même mois.`, Y.multi],
+    ["taux", "Taux URSSAF", Y.ecarts.length ? "w" : "ok", Y.ecarts.length ? "À examiner" : "Cohérent", Y.ecarts.length ? "À analyser : " + Y.ecarts.join(", ") + "." : "Taux cohérents avec l'effectif.", Y.ecarts.length],
+    ["qualite", "Qualité DSN", sans ? "w" : "ok", sans ? "À examiner" : "Conforme", `Classification absente pour ${sans} contrats sur ${tot}.`, sans ? 1 : 0],
+    ["sorties", "Fins de contrat", "ok", "Information", `${Y.sorties} fins de contrat, à rapprocher des dossiers de rupture.`, 0],
+    ["mensuel", "Totaux mensuels", "ok", "Information", "Bruts et versements par établissement dans le classeur de tests.", 0]];
+  const on = L.filter(l => T[l[0]]), pts = on.filter(l => l[5]).length;
+  $("rBig").textContent = pts; $("rSub").textContent = `sur ${on.length} contrôle(s) inclus · ${Y.periode}`;
+  const st = l => `<span class="badge ${T[l[0]] ? l[2] : "off"}">${T[l[0]] ? esc(l[3]) : "Exclu"}</span>`;
+  $("kvl").innerHTML = L.map(l => `<div><span>${esc(l[1])}</span>${st(l)}</div>`).join("");
+  $("tTests").tBodies[0].innerHTML = L.map(l => `<tr><td><b>${esc(l[1])}</b></td><td>${st(l)}</td><td>${T[l[0]] ? esc(l[4]) : "Contrôle exclu de l'analyse."}</td></tr>`).join("");
+  $("tSoc").tBodies[0].innerHTML = S.map(s => { const ec = T.taux && [s.fnal, s.cfp, s.vm].join() !== DSN.attendu(s.eff_moy, P).join();
+    return `<tr><td><b>${esc(s.soc)}</b></td><td>${esc(s.siren)}</td><td>${esc(s.idcc.join(", "))}</td><td class="n">${s.mois.length}</td><td class="n">${fr(s.eff_moy)}</td><td>${esc(s.fnal)}</td><td>${esc(s.cfp)}</td><td>${esc(s.vm)}</td><td>${!T.taux ? '<span class="badge off">Exclu</span>' : ec ? '<span class="badge w">À analyser</span>' : '<span class="badge ok">Cohérent</span>'}</td></tr>`; }).join("");
+  const F = [...A.decls.map(d => [d.path, "Lu"]), ...A.doublons.map(([a, b]) => [a, "Doublon de " + b.split("/").pop()]), ...A.ignores.map(p => [p, "Ignoré (pas une DSN)"])];
+  $("tFiles").tBodies[0].innerHTML = F.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
+  $("iniNote").hidden = !P.initiales;
+}
+drawTests(); drawParams();
+}
+</script>
+</body>
+</html>
