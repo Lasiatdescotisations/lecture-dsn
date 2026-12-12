@@ -32,7 +32,7 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--a
 .nav .count{margin-left:6px;font-size:11px;background:var(--warn-soft);color:var(--warn-ink);border-radius:20px;padding:1px 7px}
 .top-right{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
 .lockp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;color:var(--accent);font-weight:600}
-@media (max-width:700px){.top{padding:0 12px;gap:8px}.brand .txt{display:none}.top-right .v,.lockp .lt{display:none}.nav button{padding:0 9px}}
+@media (max-width:700px){.nav{flex:1;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:none}.nav .test{display:none}.top-right{margin-left:0}.top{padding:0 12px;gap:8px}.brand .txt{display:none}.top-right .v,.lockp .lt{display:none}.nav button{padding:0 9px}}
 .wrap{max-width:1240px;margin:0 auto;padding:20px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start}
 .col{display:grid;gap:14px}
@@ -113,20 +113,32 @@ td a{color:var(--accent);text-underline-offset:2px;white-space:nowrap}
 .about h3{margin:16px 0 4px;font-size:14px}
 .about ul{padding-left:18px;margin:6px 0}
 @media(max-width:600px){table{font-size:12.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
+.beta{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.08em;background:var(--warn-soft);color:var(--warn-ink);border-radius:5px;padding:2px 6px}
+.betabar{background:var(--warn-soft);color:var(--warn-ink);font-size:12.5px;padding:7px 20px;text-align:center;border-bottom:1px solid var(--line)}
+.betabar b{font-weight:600}
+.nav .test{margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--warn-soft);color:var(--warn-ink);border-radius:20px;padding:1px 7px}
+.note-test{border:1px solid var(--warn-ink);background:var(--warn-soft);color:var(--warn-ink);border-radius:var(--r);padding:10px 14px;font-size:13px;margin-bottom:14px}
+select{background:var(--surface);border:1px solid var(--line-2);border-radius:7px;padding:8px 10px;width:100%;font-size:15px;min-height:40px}
+input[type=date]{background:var(--surface);border:1px solid var(--line-2);border-radius:7px;padding:7px 10px;width:100%;font-size:15px;min-height:40px}
+.tov{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.tov{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sens td.n{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></span><span class="txt">Lecture DSN</span></div>
+  <div class="brand"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></span><span class="txt">Lecture DSN</span><span class="beta" title="Version bêta : outil en cours de mise au point">BÊTA</span></div>
   <nav class="nav" aria-label="Sections">
     <button type="button" data-v="analyse" class="on">Analyse</button>
+    <button type="button" data-v="ifc">Fin de carrière<span class="test">en test</span></button>
     <button type="button" data-v="params">Paramètres<span class="count" id="modCount" hidden>0</span></button>
     <button type="button" data-v="apropos">À propos</button>
   </nav>
   <div class="top-right"><span class="lockp" title="Les fichiers ne quittent pas cet ordinateur"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lt">Traitement local</span></span><span class="v" id="ver"></span></div>
 </header>
+<div class="betabar" role="note"><b>Version bêta.</b> Cette page demande une certaine pratique de la DSN et de la paie : chaque résultat est une piste à vérifier sur pièces.</div>
 
 <main class="wrap">
 <div id="v-analyse"><div class="grid">
@@ -194,6 +206,73 @@ td a{color:var(--accent);text-underline-offset:2px;white-space:nowrap}
     </section>
 </div>
 
+<div id="v-ifc" hidden>
+  <div class="note-test"><b>Module en test.</b> Évaluation des indemnités de fin de carrière par la méthode des unités de crédit projetées (ANC 2013-02, IAS 19). Les barèmes conventionnels intégrés (IDCC 0016, 0573, 1405) sont repris de résumés publics : vérifiez-les sur Légifrance. Le résultat est un document de travail.</div>
+  <div class="grid">
+  <div class="col">
+    <section class="card" id="ifcWait">
+      <h2>Données</h2>
+      <p class="msg" id="ifcWaitMsg" style="margin:0">Déposez d'abord les DSN dans l'onglet Analyse et lancez l'analyse : la population et les salaires viennent de là.</p>
+      <div class="bar" style="margin-top:10px"><button type="button" class="btn" id="ifcToAnalyse">Aller à l'onglet Analyse</button></div>
+    </section>
+    <section class="card">
+      <h2><span class="n">1</span>Hypothèses<span class="sp"><button type="button" class="btn sm" id="ifcReset">Valeurs par défaut</button></span></h2>
+      <div class="row">
+        <label class="f"><span>Date d'évaluation</span><input type="date" id="hDate"><span class="def">Vide : fin du dernier mois déclaré.</span></label>
+        <label class="f"><span>Mode de départ</span><select id="hMode"><option value="volontaire">Départ volontaire du salarié</option><option value="mise">Mise à la retraite par l'employeur</option></select><span class="def">Le départ volontaire est l'hypothèse la plus courante.</span></label>
+        <label class="f"><span>Âge de départ, non-cadres</span><span class="unit"><input type="number" step="1" min="55" max="75" id="hAgeNC"><em>ans</em></span></label>
+        <label class="f"><span>Âge de départ, cadres</span><span class="unit"><input type="number" step="1" min="55" max="75" id="hAgeC"><em>ans</em></span></label>
+        <label class="f"><span>Taux d'actualisation</span><span class="unit"><input type="number" step="0.05" min="0" id="hTaux"><em>% par an</em></span><span class="def">À justifier à la date d'arrêté, par exemple sur un indice d'obligations d'entreprises notées AA.</span></label>
+        <label class="f"><span>Progression des salaires</span><span class="unit"><input type="number" step="0.1" min="0" id="hProg"><em>% par an</em></span><span class="def">Inflation et évolution de carrière.</span></label>
+        <label class="f"><span>Charges, départ volontaire</span><span class="unit"><input type="number" step="1" min="0" id="hCh"><em>%</em></span><span class="def">L'indemnité est soumise aux cotisations comme un salaire.</span></label>
+        <label class="f"><span>Charges, mise à la retraite</span><span class="unit"><input type="number" step="1" min="0" id="hChM"><em>%</em></span><span class="def">Contribution patronale spécifique de 30 %.</span></label>
+        <label class="f"><span>Attribution des droits</span><select id="hAttr"><option value="lineaire">Linéaire sur toute l'ancienneté</option><option value="ifric">Derniers droits plafonnés (IFRIC 2021)</option></select><span class="def">L'option IFRIC n'étale les droits que sur les années qui les font naître ; l'ANC l'admet depuis 2021.</span></label>
+      </div>
+      <div style="display:grid;gap:10px;margin-top:14px">
+        <label class="chk"><input type="checkbox" id="hCcn"><span><b>Barème conventionnel s'il est plus favorable</b><span class="def">Conventions intégrées : 0016, 0573, 1405. Les autres salariés relèvent du barème légal.</span></span></label>
+        <label class="chk"><input type="checkbox" id="hAnc"><span><b>Ancienneté déclarée dans la DSN</b><span class="def">Bloc 86, ancienneté dans l'entreprise, si elle est plus longue que le contrat (reprise d'ancienneté, transfert).</span></span></label>
+        <label class="chk"><input type="checkbox" id="hMort"><span><b>Mortalité</b><span class="def">Table Insee 2023-2025 par sexe (table triennale France, provisoire).</span></span></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2><span class="n">2</span>Rotation du personnel<span class="sp"><button type="button" class="btn sm" id="tovApply" disabled>Reprendre les taux observés</button></span></h2>
+      <div class="tov" id="tov"></div>
+      <p class="hint" id="tovObs">Les taux observés dans les DSN s'afficheront ici après l'analyse.</p>
+    </section>
+    <section class="card" id="ifcSoc" hidden>
+      <h2>Par société</h2>
+      <div class="scroll"><table class="stack" id="tIfcSoc"><thead><tr><th>Société</th><th>Salariés</th><th>Âge moyen</th><th>Ancienneté</th><th>Hors charges</th><th>Charges comprises</th><th>Coût des services N+1</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </div>
+  <div class="sticky">
+    <section class="card">
+      <h2><span class="n">3</span>Rapport</h2>
+      <label class="f"><span>Établi par (facultatif)</span><input type="text" id="hAuteur" autocomplete="off" placeholder="Nom du cabinet ou de l'auditeur"></label>
+      <p class="hint">Le code client est celui de l'onglet Analyse.</p>
+      <p class="msg" id="ifcStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card result" id="ifcOut" hidden>
+      <div class="res-top">
+        <div class="res-lab">Engagement charges comprises</div>
+        <div class="res-big" id="iBig">0</div>
+        <div class="res-sub" id="iSub"></div>
+      </div>
+      <div class="sec"><h3>Synthèse</h3><div class="kvl" id="iKvl"></div></div>
+      <div class="sec"><h3>Sensibilité</h3><table class="sens" id="tSens"><tbody></tbody></table></div>
+      <div class="sec"><h3>Fichiers produits</h3>
+        <div class="bar"><button type="button" class="btn primary" id="dlPdf">Rapport PDF</button><button type="button" class="btn" id="dlIfcX">Classeur Excel</button></div>
+        <p class="hint">Générés dans ce navigateur. Salariés désignés comme dans le classeur de tests.</p>
+      </div>
+    </section>
+  </div>
+  </div>
+    <section class="card" id="ifcDet" style="margin-top:14px" hidden>
+      <h2>Détail par salarié<span class="sp"><input type="text" id="iFilter" placeholder="Filtrer : société, emploi, catégorie…" style="width:240px;font-size:14px;min-height:34px"></span></h2>
+      <div class="scroll"><table class="stack" id="tIfc"><thead><tr><th>Société</th><th>Salarié</th><th>Catégorie</th><th>IDCC</th><th>Âge</th><th>Ancienneté</th><th>Salaire réf.</th><th>Mois au départ</th><th>Barème</th><th>Engagement</th></tr></thead><tbody></tbody></table></div>
+      <div class="bar" style="margin-top:10px"><button type="button" class="btn sm" id="iPlus" hidden>Afficher plus</button><p class="hint" id="iMore" style="margin:0"></p></div>
+    </section>
+</div>
+
 <div id="v-params" hidden>
   <div class="bar" style="justify-content:space-between;margin-bottom:14px">
     <p class="hint" style="margin:0;max-width:70ch">Les réglages sont gardés dans ce navigateur. Les valeurs par défaut reprennent le droit commun ; un accord collectif peut prévoir autre chose.</p>
@@ -218,9 +297,16 @@ td a{color:var(--accent);text-underline-offset:2px;white-space:nowrap}
       <li>L'effectif utilisé est le nombre de salariés présents en fin de mois, hors mandataires, et non l'effectif moyen au sens de la sécurité sociale.</li>
       <li>Une alerte n'est pas un constat : chaque ligne se vérifie sur pièces.</li>
     </ul>
+    <h3>Indemnités de fin de carrière (en test)</h3>
+    <ul>
+      <li>Population : salariés en CDI présents à la fin du dernier mois déclaré, hors alternance. Salaire de référence : le plus favorable entre la moyenne des mois disponibles et celle des 3 derniers mois.</li>
+      <li>Méthode des unités de crédit projetées : indemnité au départ × survie × présence × actualisation × droits acquis, majorée des charges.</li>
+      <li>Barème légal, ou conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405, sans leurs clauses particulières. À vérifier sur Légifrance.</li>
+      <li>Les mois absents des DSN (primes annuelles, 13e mois hors période) ne sont pas pris en compte.</li>
+    </ul>
     <h3>Composants</h3>
     <p class="hint">Liens vers les conventions : fiche du Code du travail numérique et identifiants Légifrance issus de l'index SocialGouv kali-data (Apache-2.0).</p>
-    <p class="hint" id="licences">Logiciel libre sous licence MIT, fourni sans garantie. Intègre JSZip 3.10.1 et ExcelJS 4.4.0 (licence MIT).</p>
+    <p class="hint" id="licences">Logiciel libre sous licence MIT, fourni sans garantie. Intègre JSZip 3.10.1, ExcelJS 4.4.0, jsPDF 2.5.2 et jsPDF-AutoTable 3.8.4 (licence MIT). Table de mortalité : Insee, Licence Ouverte / Etalab 2.0.</p>
   </section>
 </div>
 </main>
@@ -228,6 +314,9 @@ td a{color:var(--accent);text-underline-offset:2px;white-space:nowrap}
 <script>/*JSZIP*/</script>
 <script>/*EXCELJS*/</script>
 <script>/*CORE*/</script>
+<script>/*JSPDF*/</script>
+<script>/*AUTOTABLE*/</script>
+<script>/*IFC*/</script>
 <script>const KIT_B64="/*KIT*/";</script>
 <script>
 {
@@ -284,7 +373,8 @@ $("pgrid").addEventListener("click", e => { if (e.target.id === "pickKit") $("in
 $("reset").onclick = () => { P = JSON.parse(JSON.stringify(D)); save(); drawTests(); drawParams(); };
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["analyse", "params", "apropos"].forEach(v => $("v-" + v).hidden = v !== b.dataset.v);
+  ["analyse", "ifc", "params", "apropos"].forEach(v => $("v-" + v).hidden = v !== b.dataset.v);
+  if (b.dataset.v === "ifc") ifcRun();
   scrollTo(0, 0);
 });
 let files = [], urls = [];
@@ -341,7 +431,7 @@ $("go").onclick = async () => {
     $("dlKit").hidden = !kit;
     if (kit) { const kBuf = await DSN.remplirKit(JSZip, DOMParser, XMLSerializer, kit, A, S, R, code), u1 = URL.createObjectURL(new Blob([kBuf], {type})); urls.push(u1);
       Object.assign($("dlKit"), {href: u1, download: `Kit_${safe(code)}_prerempli.xlsx`}); }
-    render(A, S, R, Y); prog(null);
+    render(A, S, R, Y); prog(null); LAST = {A, code}; ifcRun();
     ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false); $("resPostes").hidden = !P.tests.postes;
     status(`Terminé : ${Y.decls} déclarations, ${Y.societes} sociétés, ${Y.periode}.`);
   } catch (err) { prog(null); status("Erreur : " + err.message, true); console.error(err); }
@@ -372,7 +462,7 @@ function render(A, S, R, Y) {
   $("iniNote").hidden = !P.initiales;
   POSTES = R.PostesAgg; pShown = 40; drawPostes();
 }
-let POSTES = [], pShown = 40;
+let POSTES = [], pShown = 40, LAST = null;
 const eur = v => v == null ? "" : v.toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function drawPostes() {
   const q = $("pFilter").value.trim().toLowerCase(), MAX = pShown;
@@ -382,6 +472,68 @@ function drawPostes() {
 }
 $("pFilter").addEventListener("input", () => { pShown = 40; drawPostes(); });
 $("pPlus").onclick = () => { pShown += 80; drawPostes(); };
+
+/* ---------- Indemnités de fin de carrière ---------- */
+const IKEY = "lecture-dsn-ifc-v1", HD = IFC.HYP;
+let H = JSON.parse(JSON.stringify(HD)), ifcE = null, ifcS = null, iShown = 40, tovObs = null;
+try { const s = JSON.parse(localStorage.getItem(IKEY) || "null"); if (s) H = Object.assign(H, s); } catch (e) {}
+const isave = () => { try { localStorage.setItem(IKEY, JSON.stringify(H)); } catch (e) {} };
+const eur0 = v => Math.round(v).toLocaleString("fr-FR") + " €";
+const n1 = v => v.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const HF = [["hDate", "dateEval", "s"], ["hMode", "mode", "s"], ["hAgeNC", "ageNC", "n"], ["hAgeC", "ageC", "n"], ["hTaux", "taux", "n"], ["hProg", "progression", "n"],
+  ["hCh", "charges", "n"], ["hChM", "chargesMise", "n"], ["hAttr", "attribution", "s"], ["hCcn", "ccn", "b"], ["hAnc", "anc86", "b"], ["hMort", "mortalite", "b"]];
+function drawHyp() {
+  for (const [id, k, t] of HF) { const el = $(id); if (t === "b") el.checked = !!H[k]; else el.value = H[k]; }
+  const lab = i => i === 0 ? `Moins de ${H.turnover[0][0] + 1} ans` : i === H.turnover.length - 1 ? `${H.turnover[i - 1][0] + 1} ans et plus` : `${H.turnover[i - 1][0] + 1} à ${H.turnover[i][0]} ans`;
+  $("tov").innerHTML = H.turnover.map((b, i) => `<label class="f"><span>${lab(i)}</span><span class="unit"><input type="number" step="0.5" min="0" max="100" data-tov="${i}" value="${b[1]}"><em>%</em></span></label>`).join("");
+}
+$("v-ifc").addEventListener("change", e => {
+  const t = e.target, f = HF.find(x => x[0] === t.id);
+  if (f) { if (f[2] === "b") H[f[1]] = t.checked; else if (f[2] === "n") { const v = parseFloat(String(t.value).replace(",", ".")); if (isFinite(v)) H[f[1]] = v; } else H[f[1]] = t.value; }
+  else if (t.dataset.tov) { const v = parseFloat(String(t.value).replace(",", ".")); if (isFinite(v) && v >= 0 && v < 100) H.turnover[+t.dataset.tov][1] = v; }
+  else return;
+  isave(); drawHyp(); ifcRun();
+});
+$("ifcReset").onclick = () => { H = JSON.parse(JSON.stringify(HD)); isave(); drawHyp(); ifcRun(); };
+$("ifcToAnalyse").onclick = () => document.querySelector('.nav button[data-v="analyse"]').click();
+$("tovApply").onclick = () => { if (!tovObs) return; tovObs.forEach((o, i) => H.turnover[i][1] = Math.min(60, Math.round(o.taux * 2) / 2)); isave(); drawHyp(); ifcRun(); };
+function ifcRun() {
+  const has = !!LAST;
+  $("ifcWait").hidden = has; ["ifcOut", "ifcSoc", "ifcDet"].forEach(i => $(i).hidden = !has);
+  $("ifcWaitMsg").textContent = files.length ? "Les DSN sont déposées : lancez l'analyse dans l'onglet Analyse, la population et les salaires viennent de là." : "Déposez d'abord les DSN dans l'onglet Analyse et lancez l'analyse : la population et les salaires viennent de là.";
+  if (!has) { $("ifcStatus").textContent = ""; return; }
+  try {
+    ifcE = IFC.evaluer(LAST.A, H); ifcS = IFC.sensibilite(LAST.A, H); tovObs = IFC.turnoverObserve(LAST.A, H);
+  } catch (err) { $("ifcStatus").textContent = "Erreur : " + err.message; $("ifcStatus").className = "msg err"; console.error(err); return; }
+  const E = ifcE, T = E.total;
+  $("ifcStatus").className = "msg"; $("ifcStatus").textContent = `Évaluation au ${E.V.toISOString().slice(0, 10).split("-").reverse().join("/")} sur ${T.nb} salariés en CDI.`;
+  $("iBig").textContent = eur0(T.dboC);
+  $("iSub").textContent = `${T.nb} salariés · ${H.mode === "mise" ? "mise à la retraite" : "départ volontaire"} · taux ${String(H.taux).replace(".", ",")} %`;
+  $("iKvl").innerHTML = [["Hors charges", eur0(T.dbo)], ["Coût des services N+1 (estimation)", eur0(T.sc)], ["Coût financier N+1 (estimation)", eur0(T.ic)],
+    ["Âge moyen · ancienneté moyenne", `${n1(T.age)} ans · ${n1(T.anc)} ans`], ["Au barème conventionnel", `${T.ccn} salarié(s)`],
+    ["Écartés", `${E.ecartes.cdd} hors CDI · ${E.ecartes.sortis} sortis`]].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
+  $("tSens").tBodies[0].innerHTML = ifcS.rows.map(x => `<tr><td>${esc(x.l)}</td><td class="n">${eur0(x.v)}</td><td class="n">${x.ecart >= 0 ? "+" : ""}${n1(x.ecart * 100)} %</td></tr>`).join("");
+  $("tIfcSoc").tBodies[0].innerHTML = E.parSoc.map(s => `<tr><td><b>${esc(s.k)}</b></td><td class="n">${s.nb}</td><td class="n">${n1(s.age)}</td><td class="n">${n1(s.anc)}</td><td class="n">${eur0(s.dbo)}</td><td class="n">${eur0(s.dboC)}</td><td class="n">${eur0(s.sc)}</td></tr>`).join("")
+    + `<tr><td><b>Total</b></td><td class="n"><b>${T.nb}</b></td><td class="n">${n1(T.age)}</td><td class="n">${n1(T.anc)}</td><td class="n"><b>${eur0(T.dbo)}</b></td><td class="n"><b>${eur0(T.dboC)}</b></td><td class="n"><b>${eur0(T.sc)}</b></td></tr>`;
+  $("tovApply").disabled = false;
+  $("tovObs").innerHTML = "Observé dans les DSN (sorties de CDI hors retraite et décès, annualisées) : " + tovObs.map((o, i) => `<b>${n1(o.taux)} %</b>`).join(" · ") + ". Période courte : à rapprocher de l'historique.";
+  drawIfc();
+}
+function drawIfc() {
+  if (!ifcE) return;
+  const q = $("iFilter").value.trim().toLowerCase(), L = ifcE.lignes.filter(l => !q || [l.soc, l.sal, l.cat, l.idcc, l.emploi, l.base].join(" ").toLowerCase().includes(q));
+  $("tIfc").tBodies[0].innerHTML = L.slice(0, iShown).map(l => `<tr><td><b>${esc(l.soc)}</b></td><td>${esc(l.sal)}<br><span class="hint">${esc(l.emploi)}</span></td><td>${esc(l.cat)}</td><td>${esc(l.idcc)}</td><td class="n">${n1(l.age)}</td><td class="n">${n1(l.anc)}${l.src_anc === "DSN bloc 86" ? "" : " *"}</td><td class="n">${eur(l.sref)}</td><td class="n">${String(Math.round(l.mois * 100) / 100).replace(".", ",")}</td><td>${l.base === "Légal" ? "Légal" : `<span class="badge ok">${esc(l.base)}</span>`}</td><td class="n"><b>${eur(l.dboC)}</b></td></tr>`).join("");
+  $("iPlus").hidden = L.length <= iShown;
+  $("iMore").textContent = (L.length > iShown ? `${iShown} salariés affichés sur ${L.length}. ` : `${L.length} salarié(s). `) + "Engagement charges comprises ; le calcul complet de chaque ligne figure dans le classeur Excel. * ancienneté calculée sur le début de contrat.";
+}
+$("iFilter").addEventListener("input", () => { iShown = 40; drawIfc(); });
+$("iPlus").onclick = () => { iShown += 80; drawIfc(); };
+function telecharger(buf, type, nom) { const u = URL.createObjectURL(new Blob([buf], {type})), a = document.createElement("a"); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+$("dlPdf").onclick = () => { if (!ifcE) return; try { const code = $("code").value.trim() || "CLIENT-001";
+  telecharger(IFC.pdf(window.jspdf.jsPDF, ifcE, ifcS, code, $("hAuteur").value.trim()), "application/pdf", `IFC_${safe(code)}.pdf`); } catch (err) { $("ifcStatus").textContent = "Erreur PDF : " + err.message; $("ifcStatus").className = "msg err"; console.error(err); } };
+$("dlIfcX").onclick = async () => { if (!ifcE) return; const code = $("code").value.trim() || "CLIENT-001";
+  telecharger(await IFC.ecrireExcel(ExcelJS, ifcE, ifcS, code), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", `IFC_${safe(code)}.xlsx`); };
+drawHyp();
 drawTests(); drawParams();
 }
 </script>

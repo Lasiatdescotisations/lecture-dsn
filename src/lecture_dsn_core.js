@@ -2,7 +2,7 @@
    Tout le traitement a lieu dans le navigateur : aucun fichier n'est envoyé. */
 (function (G) {
 "use strict";
-const VERSION = "1.3 (décembre 2026)";
+const VERSION = "1.4 bêta (décembre 2026)";
 /* Paramètres par défaut : identiques au script Python dsn_audit.py */
 const DEFAUTS = {contingent: 220, majoration: 1.25, charges: 0.42, cddMax: 18, tpHebdo: 24, carence: 3, tolFin: 0,
   seuilFnal: 50, seuilCfp: 11, seuilVm: 11, initiales: true,
@@ -16,8 +16,8 @@ const NATURE = {"01": "CDI", "02": "CDD", "03": "Intérim", "07": "CDI intermitt
   "80": "Mandat social", "81": "Mandat électif", "90": "Autre"};
 const DISPO_ALT = {"61": "Contrat de professionnalisation", "64": "Apprentissage (public)", "65": "Apprentissage"};
 const DAY = 86400000;
-const STATUT = {"01": "Cadre dirigeant", "02": "Autre cadre", "03": "Cadre (art. 4 bis)", "04": "Profession intermédiaire",
-  "05": "Employé administratif", "06": "Employé de commerce", "07": "Ouvrier", "08": "Agent de la fonction publique", "09": "Apprenti", "10": "Autre", "99": "Non applicable"};
+const STATUT = {"01": "Agriculteur salarié", "02": "Artisan ou commerçant salarié", "03": "Cadre dirigeant", "04": "Autre cadre",
+  "05": "Profession intermédiaire", "06": "Employé", "07": "Ouvrier", "08": "Fonction publique d'État", "09": "Fonction publique hospitalière", "10": "Fonction publique territoriale"};
 const UNITE = {"10": "h", "12": "j", "20": "j (forfait)", "21": "forfait", "31": "pièces", "32": "missions", "33": "tâches", "34": "unités", "40": "cachets", "41": "mois", "42": "années", "99": "sans"};
 /* Liens vers la convention : fiche du Code du travail numérique (toute convention, renvoie vers Légifrance)
    et lien Légifrance direct pour les conventions de l'index SocialGouv kali-data (Apache-2.0). */
@@ -144,7 +144,8 @@ function analyser(files, P) {
     for (const i of d.individus) {
       const [nir, lib] = ident(i["30"], P.initiales);
       const naiss = date(i["30"]["006"] || "");
-      const r51 = i["51"] || [], r62 = i["62"] || [], r52 = i["52"] || [];
+      const r51 = i["51"] || [], r62 = i["62"] || [], r52 = i["52"] || [], r86 = i["86"] || [];
+      const sexe = i["30"]["005"] || ({"1": "01", "2": "02"})[(i["30"]["001"] || "").slice(0, 1)] || "";
       for (const c of (i["40"] || [])) {
         const num_c = c["009"];
         const s51 = (t, champ = "013") => r51.filter(x => x["011"] === t && (x["010"] === undefined || (num_c !== undefined && x["010"] === num_c)))
@@ -156,7 +157,8 @@ function analyser(files, P) {
           debut: date(c["001"] || ""), fin_prev: date(c["010"] || ""), statut: c["002"], nature: c["007"], dispo: c["008"],
           num: num_c, unite: c["011"], quot: num(c["012"]), modal: c["014"], motif: c["021"], classif: c["041"],
           emploi: c["006"], at: c["043"], quot_ref: num(c["013"]), idcc_c: c["017"] || d.idcc, base: s51("010"), brut, hs_h: s51("017", "012"), hs_m: s51("017"),
-          fins: r62.map(x => [date(x["001"] || ""), x["002"]])});
+          fins: r62.map(x => [date(x["001"] || ""), x["002"]]), sexe,
+          anc_j: (() => { const t = r86.filter(x => x["001"] === "07" && (x["002"] || "01") === "01"); const m = t.filter(x => x["005"] && x["005"] === num_c); const u = (m.length ? m : t).map(x => num(x["003"])); return u.length ? Math.max(...u) : null; })()});
       }
     }
   }

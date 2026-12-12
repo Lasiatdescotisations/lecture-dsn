@@ -1,4 +1,4 @@
-# Lecture DSN : contrôles d'audit social et paie
+# Lecture DSN : contrôles d'audit social et paie (bêta)
 
 Une page web autonome qui lit les DSN mensuelles (format texte) et réalise des contrôles d'audit social et paie sur la totalité des salariés. **Le traitement se fait entièrement dans le navigateur** : aucun fichier n'est envoyé, et la page fonctionne hors connexion.
 
@@ -26,6 +26,15 @@ Une page web autonome qui lit les DSN mensuelles (format texte) et réalise des 
 
 Chaque contrôle peut être exclu de l'analyse. Les paramètres utilisés sont reportés dans le classeur produit.
 
+## Indemnités de fin de carrière (module en test)
+
+L'onglet « Fin de carrière » évalue l'engagement d'indemnités de départ à la retraite des salariés en CDI présents à la fin du dernier mois déclaré, par la méthode des unités de crédit projetées (recommandation ANC 2013-02, IAS 19).
+
+- Données tirées des DSN : date de naissance, sexe, ancienneté (début de contrat, ou ancienneté dans l'entreprise du bloc 86 si elle est plus longue), statut, IDCC, salaires bruts.
+- Hypothèses réglables : date d'évaluation, départ volontaire ou mise à la retraite, âges de départ, taux d'actualisation, progression des salaires, charges, rotation par tranche d'âge (avec le taux observé dans les DSN), mortalité (table Insee 2023-2025), attribution linéaire ou selon la décision IFRIC de 2021.
+- Barème légal, ou barème conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405. Ces barèmes sont repris de résumés publics, sans les clauses particulières : vérifiez-les sur Légifrance.
+- Sorties : détail par salarié, total par société et par catégorie, sensibilité au taux et à la progression des salaires, rapport PDF et classeur Excel générés dans le navigateur.
+
 ## Confidentialité
 
 Les salariés sont désignés par un identifiant de 4 caractères tiré du NIR (empreinte SHA-1 non réversible), avec ou sans initiales. Ne publiez jamais de DSN réelles dans ce dépôt.
@@ -40,12 +49,12 @@ Les salariés sont désignés par un identifiant de 4 caractères tiré du NIR (
 ## Construire la page
 
 ```
-npm install jszip@3.10.1 exceljs@4.4.0
+npm install jszip@3.10.1 exceljs@4.4.0 jspdf@2.5.2 jspdf-autotable@3.8.4
 python build.py            # sans kit
 python build.py --kit mon_kit.xlsx
 ```
 
-Le moteur (`src/lecture_dsn_core.js`) fonctionne aussi sous Node.js pour les tests.
+Les moteurs (`src/lecture_dsn_core.js`, `src/lecture_dsn_ifc.js`) fonctionnent aussi sous Node.js pour les tests.
 
 ## Composants tiers
 
