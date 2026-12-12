@@ -2,11 +2,11 @@
    Tout le traitement a lieu dans le navigateur : aucun fichier n'est envoyé. */
 (function (G) {
 "use strict";
-const VERSION = "1.2 (décembre 2026)";
+const VERSION = "1.3 (décembre 2026)";
 /* Paramètres par défaut : identiques au script Python dsn_audit.py */
 const DEFAUTS = {contingent: 220, majoration: 1.25, charges: 0.42, cddMax: 18, tpHebdo: 24, carence: 3, tolFin: 0,
   seuilFnal: 50, seuilCfp: 11, seuilVm: 11, initiales: true,
-  tests: {hs: true, cdd: true, tp: true, mineurs: true, multi: true, taux: true, qualite: true, sorties: true, mensuel: true}};
+  tests: {hs: true, cdd: true, tp: true, mineurs: true, multi: true, taux: true, qualite: true, sorties: true, mensuel: true, postes: true}};
 function opts(P) { P = Object.assign({}, DEFAUTS, P || {}); P.tests = Object.assign({}, DEFAUTS.tests, (P || {}).tests || {}); return P; }
 const MOTIF_CDD = {"01": "Remplacement d'un salarié absent", "02": "Accroissement temporaire d'activité", "03": "Emploi saisonnier"};
 const MOTIF_FIN = {"020": "Licenciement (autre motif)", "031": "Fin de CDD", "043": "Rupture conventionnelle",
@@ -16,6 +16,17 @@ const NATURE = {"01": "CDI", "02": "CDD", "03": "Intérim", "07": "CDI intermitt
   "80": "Mandat social", "81": "Mandat électif", "90": "Autre"};
 const DISPO_ALT = {"61": "Contrat de professionnalisation", "64": "Apprentissage (public)", "65": "Apprentissage"};
 const DAY = 86400000;
+const STATUT = {"01": "Cadre dirigeant", "02": "Autre cadre", "03": "Cadre (art. 4 bis)", "04": "Profession intermédiaire",
+  "05": "Employé administratif", "06": "Employé de commerce", "07": "Ouvrier", "08": "Agent de la fonction publique", "09": "Apprenti", "10": "Autre", "99": "Non applicable"};
+const UNITE = {"10": "h", "12": "j", "20": "j (forfait)", "21": "forfait", "31": "pièces", "32": "missions", "33": "tâches", "34": "unités", "40": "cachets", "41": "mois", "42": "années", "99": "sans"};
+/* Liens vers la convention : fiche du Code du travail numérique (toute convention, renvoie vers Légifrance)
+   et lien Légifrance direct pour les conventions de l'index SocialGouv kali-data (Apache-2.0). */
+const KALI = {"2511":"000017577652","1597":"000005635220","3127":"000027084096","1404":"000005635653","3043":"000027172335","1517":"000005635870","1527":"000005635413","2941":"000025805800","1043":"000005635953","2596":"000018563755","2614":"000018926209","1483":"000005635594","3239":"000044594539","2216":"000005635085","2148":"000005635557","2098":"000005635550","2120":"000005635780","1996":"000005635528","1979":"000005635534","1702":"000005635467","1672":"000005635918","1516":"000005635435","1606":"000005635871","1501":"000005635596","1505":"000005635421","1480":"000005635444","1351":"000005635405","1266":"000005635418","1147":"000005635409","1090":"000005635191","0843":"000005635886","0675":"000005635617","0292":"000005635856","0275":"000005635872","0176":"000005635184","0086":"000005635630","0044":"000005635613","0016":"000005635624","2420":"000017941839","0787":"000005635826","0573":"000005635373","1596":"000005635221","3248":"000046993250","2609":"000018773893","2264":"000005635813","1518":"000005635177","1486":"000005635173","0413":"000005635407","0029":"000005635234"};
+function liensCCN(idcc) {
+  const n = parseInt(idcc, 10); if (!n) return {fiche: "", legifrance: ""};
+  const k = KALI[String(n).padStart(4, "0")];
+  return {fiche: "https://code.travail.gouv.fr/convention-collective/" + n, legifrance: k ? "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT" + k : ""};
+}
 
 /* ---------- SHA-1 (identifiant pseudonyme identique au script Python) ---------- */
 function sha1(bytes) {
@@ -144,7 +155,7 @@ function analyser(files, P) {
         lignes.push({soc, siren: d.siren, nic: d.nic, mois: d.mois, fin_mois: d.fin_mois, nir, sal: lib, naiss,
           debut: date(c["001"] || ""), fin_prev: date(c["010"] || ""), statut: c["002"], nature: c["007"], dispo: c["008"],
           num: num_c, unite: c["011"], quot: num(c["012"]), modal: c["014"], motif: c["021"], classif: c["041"],
-          emploi: c["006"], at: c["043"], brut, hs_h: s51("017", "012"), hs_m: s51("017"),
+          emploi: c["006"], at: c["043"], quot_ref: num(c["013"]), idcc_c: c["017"] || d.idcc, base: s51("010"), brut, hs_h: s51("017", "012"), hs_m: s51("017"),
           fins: r62.map(x => [date(x["001"] || ""), x["002"]])});
       }
     }
@@ -228,6 +239,27 @@ function tests(A) {
     if (l.nature === "02" && !l.motif && !ALT(l.dispo)) inc(Q, "CDD sans motif de recours");
     if (!l.at) inc(Q, "Taux AT absent"); }
   R.Qualite = T.qualite ? q : {};
+  // Postes : un enregistrement par contrat (dernier mois connu), base ramenée au temps plein
+  const po = new Map();
+  for (const l of L) { if (l.nature === "80" || l.nature === "81") continue;
+    const k = [l.soc, l.nir, l.num, l.debut ? +l.debut : ""].join("|");
+    const etp = l.base > 0 ? (l.unite === "10" && l.quot > 0 && l.quot_ref > 0 ? l.base * l.quot_ref / l.quot : l.base) : 0;
+    const p = po.get(k) || {soc: l.soc, sal: l.sal, nir: l.nir, max_etp: 0, nb: 0, sum_brut: 0};
+    Object.assign(p, {idcc: l.idcc_c || "", emploi: l.emploi || "", statut: STATUT[l.statut] || l.statut || "", classif: l.classif || "",
+      nature: NATURE[l.nature] || l.nature || "", dispo: DISPO_ALT[l.dispo] || "", unite: l.unite, quot: l.quot, quot_ref: l.quot_ref,
+      tp: l.modal === "20", mois: l.mois, brut: r2(l.brut), base: r2(l.base), etp: r2(etp),
+      taux_h: l.unite === "10" && l.quot > 0 && l.base > 0 ? r2(l.base / l.quot) : null});
+    p.max_etp = Math.max(p.max_etp, r2(etp)); p.nb++; p.sum_brut += l.brut; po.set(k, p); }
+  R.Postes = !T.postes ? [] : [...po.values()].map(p => ({...p, classif_absente: !p.classif || p.classif.toUpperCase().includes("SANS CLASSEMENT"), liens: liensCCN(p.idcc)}))
+    .sort((a, b) => a.idcc.localeCompare(b.idcc) || a.soc.localeCompare(b.soc) || a.emploi.localeCompare(b.emploi) || a.max_etp - b.max_etp);
+  // Vue par poste : société, IDCC, emploi, statut, classification
+  const ag = new Map();
+  for (const p of R.Postes) { const k = [p.soc, p.idcc, p.emploi, p.statut, p.classif].join("|");
+    const a = ag.get(k) || {soc: p.soc, idcc: p.idcc, emploi: p.emploi, statut: p.statut, classif: p.classif, classif_absente: p.classif_absente, liens: p.liens, v: []};
+    if (p.max_etp > 0 && !p.dispo) (p.nb >= 2 ? (a.v2 = a.v2 || []) : a.v).push(p.max_etp); a.n = (a.n || 0) + 1; ag.set(k, a); }
+  R.PostesAgg = [...ag.values()].map(({v: v1, v2, ...a}) => { const v = (v2 && v2.length ? v2 : v1).sort((x, y) => x - y);
+    return {...a, nb: a.n, nb_val: v.length, min: v.length ? v[0] : null, med: v.length ? v[Math.floor((v.length - 1) / 2)] : null, max: v.length ? v[v.length - 1] : null}; })
+    .sort((a, b) => a.idcc.localeCompare(b.idcc) || a.soc.localeCompare(b.soc) || (a.min ?? 1e12) - (b.min ?? 1e12));
   return R;
 }
 function synthese(A, S, R) {
@@ -238,7 +270,7 @@ function synthese(A, S, R) {
     periode: moisTxt(ms[0]) + " à " + moisTxt(ms[ms.length - 1]),
     hs_sal: dep.length, hs_h: Math.round(dep.reduce((a, h) => a + h.depassement, 0)), hs_proj: R.HS.filter(h => h.depassement_proj > 0).length,
     cdd: R.CDD.length, cdd_al: R.CDD.filter(x => x.alerte.length).length, tp: R.TP.length, mineurs: R.Mineurs.length,
-    multi: R.Multi.length, ecarts: ecarts.map(s => s.soc), sorties: R.Sorties.length,
+    postes: R.PostesAgg.length, postes_sal: R.Postes.length, multi: R.Multi.length, ecarts: ecarts.map(s => s.soc), sorties: R.Sorties.length,
     classif: Object.entries(R.Qualite).map(([k, v]) => [k, v.get("Classification conventionnelle absente") || 0, v.get("Contrats du dernier mois")]),
   };
 }
@@ -267,7 +299,8 @@ async function ecrireTests(ExcelJS, A, S, R, code) {
     ["C204 Mineurs", T.mineurs ? `${Y.mineurs} salariés` : NA], ["C317 Plusieurs sociétés le même mois", T.multi ? `${Y.multi} cas` : NA],
     ["C419 Taux URSSAF", T.taux ? `${Y.ecarts.length} sociétés à analyser (voir Sociétés)` : NA],
     ["C420 Qualité DSN", T.qualite ? Y.classif.map(([k, a, t]) => `${k} : ${a}/${t} sans classification`).join("; ") : NA],
-    ["Sorties", T.sorties ? `${Y.sorties} fins de contrat déclarées` : NA], ["", ""],
+    ["Sorties", T.sorties ? `${Y.sorties} fins de contrat déclarées` : NA],
+    ["C402 Postes et minima", T.postes ? `${Y.postes} postes distincts (${Y.postes_sal} contrats) : comparer aux minima de la convention (onglets Postes)` : NA], ["", ""],
     ["Limites", "L'effectif est le nombre de salariés présents en fin de mois (hors mandataires), pas l'effectif moyen légal. Le contingent appliqué est celui saisi ; vérifier l'accord collectif. Les taux attendus supposent le gel des seuils levé : les confronter à l'onglet Entités du kit."]];
   L.forEach(([a, b], i) => { ws.getCell(i + 1, 1).value = a; ws.getCell(i + 1, 1).font = {bold: true}; ws.getCell(i + 1, 2).value = b; ws.getCell(i + 1, 2).alignment = {wrapText: true, vertical: "top"}; });
   ws.getColumn(1).width = 36; ws.getColumn(2).width = 110;
@@ -278,7 +311,7 @@ async function ecrireTests(ExcelJS, A, S, R, code) {
    ["Seuil FNAL déplafonné (salariés)", P.seuilFnal], ["Seuil CFP 1 % (salariés)", P.seuilCfp], ["Seuil versement mobilité (salariés)", P.seuilVm],
    ["Initiales des salariés dans les résultats", P.initiales ? "Oui" : "Non"],
    ...Object.entries({hs: "C312 Heures supplémentaires", cdd: "C304 / C305 CDD", tp: "C306 Temps partiel", mineurs: "C204 Mineurs", multi: "C317 Plusieurs sociétés",
-     taux: "C419 Taux URSSAF", qualite: "C420 Qualité DSN", sorties: "Sorties", mensuel: "C418 Totaux mensuels"}).map(([k, l]) => ["Contrôle " + l, T[k] ? "Inclus" : "Exclu"])]
+     taux: "C419 Taux URSSAF", qualite: "C420 Qualité DSN", sorties: "Sorties", mensuel: "C418 Totaux mensuels", postes: "C402 Postes et minima"}).map(([k, l]) => ["Contrôle " + l, T[k] ? "Inclus" : "Exclu"])]
     .forEach((r, i) => { pr.getCell(i + 1, 1).value = r[0]; pr.getCell(i + 1, 2).value = r[1]; if (!i) { Object.assign(pr.getCell(1, 1), H); Object.assign(pr.getCell(1, 2), H); } });
   pr.getColumn(1).width = 58; pr.getColumn(2).width = 16;
   feuille("Sociétés", ["Société", "SIREN", "APE", "IDCC", "Établissements", "Mois", "Salariés fin de mois (moyenne)", "Salariés par mois", "FNAL déclaré", "CFP déclarée", "VM déclaré", "Taux VM", "Taux AT", "FNAL attendu*", "CFP attendue*", "VM attendu*", "Écart"],
@@ -308,6 +341,19 @@ async function ecrireTests(ExcelJS, A, S, R, code) {
   const cles = [...new Set(Object.values(R.Qualite).flatMap(v => [...v.keys()]))].sort();
   feuille("Qualité DSN", ["Société", ...cles], Object.keys(R.Qualite).sort().map(s => [s, ...cles.map(k => R.Qualite[s].get(k) || 0)]), [14, ...cles.map(() => 18)],
     "C420 : contrôles de complétude sur le dernier mois déclaré de chaque société.");
+  }
+  if (T.postes) {
+    const lk = (u, t) => u ? {text: t, hyperlink: u} : "";
+    const wp = feuille("Postes", ["Société", "Salarié", "IDCC", "Emploi", "Statut", "Classification déclarée", "Contrat", "Dispositif", "Unité", "Quotité", "Quotité de référence", "Temps partiel", "Dernier mois", "Brut du dernier mois", "Base du dernier mois", "Base temps plein (dernier mois)", "Base temps plein (maximum)", "Taux horaire de base", "Mois présents", "Minimum conventionnel (à saisir)", "Écart (base temps plein max − minimum)", "Fiche convention", "Légifrance"],
+      R.Postes.map(p => [p.soc, p.sal, p.idcc, p.emploi, p.statut, p.classif, p.nature, p.dispo, UNITE[p.unite] || p.unite || "", p.quot || null, p.quot_ref || null, p.tp ? "Oui" : "", p.mois, p.brut, p.base, p.etp || null, p.max_etp || null, p.taux_h, p.nb, null, null, lk(p.liens.fiche, "Fiche CCN"), lk(p.liens.legifrance, "Légifrance")]),
+      [10, 14, 7, 30, 18, 26, 8, 16, 9, 9, 10, 8, 9, 12, 12, 13, 13, 10, 8, 14, 16, 12, 12],
+      "C402 : base mensuelle (rubrique 51.010) ramenée au temps plein (quotité de référence / quotité). Le maximum sur la période limite l'effet des absences. Saisir le minimum de la grille en colonne T : l'écart se calcule. Comparaison à faire par l'utilisateur, sans calcul automatique des minima.");
+    R.Postes.forEach((p, i) => { const r = 4 + i; wp.getCell(r, 21).value = {formula: `IF(OR(T${r}="",Q${r}=""),"",Q${r}-T${r})`}; [14, 15, 16, 17, 18, 20, 21].forEach(c => wp.getCell(r, c).numFmt = "#,##0.00"); });
+    const wa = feuille("Postes (synthèse)", ["Société", "IDCC", "Emploi", "Statut", "Classification déclarée", "Contrats", "Contrats retenus", "Base temps plein mini", "Médiane", "Maxi", "Minimum conventionnel (à saisir)", "Écart mini − minimum", "Fiche convention", "Légifrance"],
+      R.PostesAgg.map(a => [a.soc, a.idcc, a.emploi, a.statut, a.classif, a.nb, a.nb_val, a.min, a.med, a.max, null, null, lk(a.liens.fiche, "Fiche CCN"), lk(a.liens.legifrance, "Légifrance")]),
+      [10, 7, 32, 18, 26, 8, 8, 13, 11, 11, 14, 14, 12, 12],
+      "Une ligne par poste (société, IDCC, emploi, statut, classification). Base temps plein maximale de chaque contrat ; contrats présents au moins 2 mois quand il y en a, alternants exclus. Saisir le minimum en colonne K.");
+    R.PostesAgg.forEach((a, i) => { const r = 4 + i; wa.getCell(r, 12).value = {formula: `IF(OR(K${r}="",H${r}=""),"",H${r}-K${r})`}; [8, 9, 10, 11, 12].forEach(c => wa.getCell(r, c).numFmt = "#,##0.00"); });
   }
   feuille("Fichiers", ["Fichier", "Statut"], [...A.decls.map(d => [d.path, "Lu"]), ...A.doublons.map(([a, b]) => [a, "Doublon de " + b.split("/").pop()]), ...A.ignores.map(p => [p, "Ignoré (pas une DSN)"])], [90, 40]);
   return wb.xlsx.writeBuffer();
@@ -389,6 +435,7 @@ async function remplirKit(JSZip, Parser, Serializer, kitBytes, A, S, R, code) {
   const ec = S.filter(s => [s.fnal, s.cfp, s.vm].join() !== attendu(s.eff_moy, P).join()).map(s => s.soc);
   if (T.taux) res("C419", ec.length ? "À surveiller" : "Conforme", ec.length ? "Taux à analyser (gel des seuils, zone VM) : " + ec.join(", ") : "Taux cohérents avec l'effectif déclaré");
   const Q = Object.values(R.Qualite), sans = Q.reduce((a, v) => a + (v.get("Classification conventionnelle absente") || 0), 0), tot = Q.reduce((a, v) => a + v.get("Contrats du dernier mois"), 0);
+  if (T.postes && row.C402) { at(C, row.C402, 14, "Tests_DSN"); at(C, row.C402, 15, `${R.PostesAgg.length} postes extraits avec leur base temps plein : comparer aux minima (onglets Postes du classeur de tests, liens vers la convention)`); }
   if (T.qualite) res("C420", sans ? "À surveiller" : "Conforme", `Classification conventionnelle absente pour ${sans} contrats sur ${tot}`);
   for (let r = 6; r < 106; r++) for (const col of [2, 4, 5, 6, 7, 8, 9, 14, 16, 18, 19]) at(K, r, col, null);
   if (dep.length) {
@@ -407,6 +454,6 @@ async function remplirKit(JSZip, Parser, Serializer, kitBytes, A, S, R, code) {
   zip.remove("xl/calcChain.xml");
   return zip.generateAsync({type: "uint8array", compression: "DEFLATE"});
 }
-const API = {VERSION, DEFAUTS, analyser, societes, tests, synthese, attendu, ecrireTests, remplirKit, moisTxt, sha1};
+const API = {VERSION, DEFAUTS, liensCCN, STATUT, analyser, societes, tests, synthese, attendu, ecrireTests, remplirKit, moisTxt, sha1};
 if (typeof module !== "undefined" && module.exports) module.exports = API; else G.DSN = API;
 })(typeof window !== "undefined" ? window : globalThis);

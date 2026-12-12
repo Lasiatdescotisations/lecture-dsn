@@ -1,6 +1,7 @@
 # Composants tiers intégrés à index.html
 
 - **JSZip 3.10.1**, Stuart Knightley et contributeurs, double licence MIT ou GPLv3 (utilisé ici sous licence MIT). https://github.com/Stuk/jszip
+- **Index des conventions collectives** (correspondance IDCC et identifiant Légifrance) extrait de @socialgouv/kali-data 3.539.0, licence Apache-2.0. https://github.com/SocialGouv/kali-data
 - **ExcelJS 4.4.0**, Guyon Roche et contributeurs, licence MIT. https://github.com/exceljs/exceljs
 
 ## Licence d'ExcelJS

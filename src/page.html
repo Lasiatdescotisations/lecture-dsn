@@ -99,6 +99,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:6px;font-weight:600;border-bottom:1px solid var(--line-2)}
 td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n{text-align:right;white-space:nowrap}
+td a{color:var(--accent);text-underline-offset:2px;white-space:nowrap}
 .scroll{overflow-x:auto}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media (max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
@@ -128,7 +129,7 @@ td.n{text-align:right;white-space:nowrap}
 </header>
 
 <main class="wrap">
-<div id="v-analyse" class="grid">
+<div id="v-analyse"><div class="grid">
   <div class="col">
     <section class="card">
       <h2><span class="n">1</span>Fichiers DSN<span class="sp" id="fcount"></span></h2>
@@ -185,6 +186,14 @@ td.n{text-align:right;white-space:nowrap}
   </div>
 </div>
 
+  <section class="card" id="resPostes" style="margin-top:14px" hidden>
+      <h2>Postes et minima conventionnels<span class="sp"><input type="text" id="pFilter" placeholder="Filtrer : société, emploi, IDCC…" style="width:240px;font-size:14px;min-height:34px"></span></h2>
+      <p class="hint" style="margin:0 0 10px">Base mensuelle ramenée au temps plein, maximum de chaque contrat sur la période (contrats d'au moins 2 mois, alternants exclus). À comparer à la grille de la convention : une valeur basse vient souvent d'une absence ou d'une embauche en cours de mois, voir le détail par salarié dans le classeur de tests.</p>
+      <div class="scroll"><table class="stack" id="tPostes"><thead><tr><th>Société</th><th>IDCC</th><th>Emploi</th><th>Statut</th><th>Classification</th><th>Contrats</th><th>Mini</th><th>Médiane</th><th>Maxi</th><th>Convention</th></tr></thead><tbody></tbody></table></div>
+      <div class="bar" style="margin-top:10px"><button type="button" class="btn sm" id="pPlus" hidden>Afficher plus</button><p class="hint" id="pMore" style="margin:0"></p></div>
+    </section>
+</div>
+
 <div id="v-params" hidden>
   <div class="bar" style="justify-content:space-between;margin-bottom:14px">
     <p class="hint" style="margin:0;max-width:70ch">Les réglages sont gardés dans ce navigateur. Les valeurs par défaut reprennent le droit commun ; un accord collectif peut prévoir autre chose.</p>
@@ -210,6 +219,7 @@ td.n{text-align:right;white-space:nowrap}
       <li>Une alerte n'est pas un constat : chaque ligne se vérifie sur pièces.</li>
     </ul>
     <h3>Composants</h3>
+    <p class="hint">Liens vers les conventions : fiche du Code du travail numérique et identifiants Légifrance issus de l'index SocialGouv kali-data (Apache-2.0).</p>
     <p class="hint" id="licences">Logiciel libre sous licence MIT, fourni sans garantie. Intègre JSZip 3.10.1 et ExcelJS 4.4.0 (licence MIT).</p>
   </section>
 </div>
@@ -234,7 +244,8 @@ const TESTS = [
   ["taux", "Taux URSSAF par société", "FNAL, CFP et versement mobilité comparés à l'effectif", "C419"],
   ["qualite", "Qualité de la DSN", "Classification, motifs et dates manquants", "C420"],
   ["sorties", "Fins de contrat", "Liste des sorties et de leur motif", "C501 à C511"],
-  ["mensuel", "Totaux mensuels", "Brut et versements par établissement", "C418"]];
+  ["mensuel", "Totaux mensuels", "Brut et versements par établissement", "C418"],
+  ["postes", "Postes et minima", "Emploi, classification et base temps plein, avec lien vers la convention", "C402"]];
 const PARAMS = [
   ["Heures supplémentaires", "hs", [["contingent", "Contingent annuel", "h", 1, "220 h à défaut d'accord collectif."], ["majoration", "Majoration pour estimer le taux de base", "coef.", .05, "Le montant des heures payées est divisé par ce coefficient."]]],
   ["Contrats à durée déterminée", "cdd", [["cddMax", "Durée maximale, renouvellements compris", "mois", 1, "18 mois en droit commun ; un accord de branche peut fixer autre chose."], ["carence", "Carence : fraction du contrat précédent", "1 / x", 1, "3 = un tiers de la durée. 0 désactive le contrôle de carence."], ["tolFin", "Tolérance après la fin prévue", "jours", 1, "Écart admis avant de signaler un contrat poursuivi après son terme."]]],
@@ -315,7 +326,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 const safe = s => s.replace(/[^\w\-]+/g, "_");
 $("go").onclick = async () => {
   if (!Object.values(P.tests).some(Boolean)) { status("Aucun contrôle n'est inclus.", true); return; }
-  $("go").disabled = true; ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = true); urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  $("go").disabled = true; ["out", "resTests", "resSoc", "resPostes"].forEach(i => $(i).hidden = true); urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
   try {
     const code = $("code").value.trim() || "CLIENT-001", data = [];
     for (let i = 0; i < files.length; i++) { if (i % 5 === 0) { status(`Lecture des fichiers : ${i} sur ${files.length}`); prog(i / files.length * .7); await tick(); }
@@ -331,7 +342,7 @@ $("go").onclick = async () => {
     if (kit) { const kBuf = await DSN.remplirKit(JSZip, DOMParser, XMLSerializer, kit, A, S, R, code), u1 = URL.createObjectURL(new Blob([kBuf], {type})); urls.push(u1);
       Object.assign($("dlKit"), {href: u1, download: `Kit_${safe(code)}_prerempli.xlsx`}); }
     render(A, S, R, Y); prog(null);
-    ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false);
+    ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false); $("resPostes").hidden = !P.tests.postes;
     status(`Terminé : ${Y.decls} déclarations, ${Y.societes} sociétés, ${Y.periode}.`);
   } catch (err) { prog(null); status("Erreur : " + err.message, true); console.error(err); }
   $("go").disabled = !files.length;
@@ -347,7 +358,8 @@ function render(A, S, R, Y) {
     ["taux", "Taux URSSAF", Y.ecarts.length ? "w" : "ok", Y.ecarts.length ? "À examiner" : "Cohérent", Y.ecarts.length ? "À analyser : " + Y.ecarts.join(", ") + "." : "Taux cohérents avec l'effectif.", Y.ecarts.length],
     ["qualite", "Qualité DSN", sans ? "w" : "ok", sans ? "À examiner" : "Conforme", `Classification absente pour ${sans} contrats sur ${tot}.`, sans ? 1 : 0],
     ["sorties", "Fins de contrat", "ok", "Information", `${Y.sorties} fins de contrat, à rapprocher des dossiers de rupture.`, 0],
-    ["mensuel", "Totaux mensuels", "ok", "Information", "Bruts et versements par établissement dans le classeur de tests.", 0]];
+    ["mensuel", "Totaux mensuels", "ok", "Information", "Bruts et versements par établissement dans le classeur de tests.", 0],
+    ["postes", "Postes et minima", "w", "À comparer", `${Y.postes} postes (${Y.postes_sal} contrats) à comparer aux minima de la convention.`, 0]];
   const on = L.filter(l => T[l[0]]), pts = on.filter(l => l[5]).length;
   $("rBig").textContent = pts; $("rSub").textContent = `sur ${on.length} contrôle(s) inclus · ${Y.periode}`;
   const st = l => `<span class="badge ${T[l[0]] ? l[2] : "off"}">${T[l[0]] ? esc(l[3]) : "Exclu"}</span>`;
@@ -358,7 +370,18 @@ function render(A, S, R, Y) {
   const F = [...A.decls.map(d => [d.path, "Lu"]), ...A.doublons.map(([a, b]) => [a, "Doublon de " + b.split("/").pop()]), ...A.ignores.map(p => [p, "Ignoré (pas une DSN)"])];
   $("tFiles").tBodies[0].innerHTML = F.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
   $("iniNote").hidden = !P.initiales;
+  POSTES = R.PostesAgg; pShown = 40; drawPostes();
 }
+let POSTES = [], pShown = 40;
+const eur = v => v == null ? "" : v.toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function drawPostes() {
+  const q = $("pFilter").value.trim().toLowerCase(), MAX = pShown;
+  const L = POSTES.filter(a => !q || [a.soc, a.idcc, a.emploi, a.statut, a.classif].join(" ").toLowerCase().includes(q));
+  $("tPostes").tBodies[0].innerHTML = L.slice(0, MAX).map(a => `<tr><td><b>${esc(a.soc)}</b></td><td>${esc(a.idcc)}</td><td>${esc(a.emploi)}</td><td>${esc(a.statut)}</td><td>${a.classif_absente ? '<span class="badge w">Absente</span>' : esc(a.classif)}</td><td class="n">${a.nb}</td><td class="n">${eur(a.min)}</td><td class="n">${eur(a.med)}</td><td class="n">${eur(a.max)}</td><td>${a.liens.fiche ? `<a href="${esc(a.liens.fiche)}" target="_blank" rel="noopener">Fiche CCN</a>` : ""}${a.liens.legifrance ? ` · <a href="${esc(a.liens.legifrance)}" target="_blank" rel="noopener">Légifrance</a>` : ""}</td></tr>`).join("");
+  $("pPlus").hidden = L.length <= MAX; $("pMore").textContent = L.length > MAX ? `${MAX} postes affichés sur ${L.length}. Filtrez ou affichez la suite ; tous figurent dans l'onglet « Postes (synthèse) » du classeur de tests.` : `${L.length} poste(s). Les liens ouvrent la convention dans un nouvel onglet ; seul le numéro IDCC quitte la page à ce moment.`;
+}
+$("pFilter").addEventListener("input", () => { pShown = 40; drawPostes(); });
+$("pPlus").onclick = () => { pShown += 80; drawPostes(); };
 drawTests(); drawParams();
 }
 </script>

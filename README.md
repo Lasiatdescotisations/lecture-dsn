@@ -22,6 +22,7 @@ Une page web autonome qui lit les DSN mensuelles (format texte) et réalise des 
 | Qualité DSN | Classification, motifs et dates manquants | |
 | Fins de contrat | Liste et motif des sorties | |
 | Totaux mensuels | Brut et versements par établissement | |
+| Postes et minima | Emploi, statut, classification et base ramenée au temps plein par poste, avec lien vers la convention (fiche du Code du travail numérique, Légifrance) ; minimum à saisir dans le classeur, écart calculé | |
 
 Chaque contrôle peut être exclu de l'analyse. Les paramètres utilisés sont reportés dans le classeur produit.
 
