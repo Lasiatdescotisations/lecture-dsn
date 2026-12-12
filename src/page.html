@@ -200,8 +200,8 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
 
   <section class="card" id="resPostes" style="margin-top:14px" hidden>
       <h2>Postes et minima conventionnels<span class="sp"><input type="text" id="pFilter" placeholder="Filtrer : société, emploi, IDCC…" style="width:240px;font-size:14px;min-height:34px"></span></h2>
-      <p class="hint" style="margin:0 0 10px">Base mensuelle ramenée au temps plein, maximum de chaque contrat sur la période (contrats d'au moins 2 mois, alternants exclus). À comparer à la grille de la convention : une valeur basse vient souvent d'une absence ou d'une embauche en cours de mois, voir le détail par salarié dans le classeur de tests.</p>
-      <div class="scroll"><table class="stack" id="tPostes"><thead><tr><th>Société</th><th>IDCC</th><th>Emploi</th><th>Statut</th><th>Classification</th><th>Contrats</th><th>Mini</th><th>Médiane</th><th>Maxi</th><th>Convention</th></tr></thead><tbody></tbody></table></div>
+      <p class="hint" style="margin:0 0 10px">Base mensuelle ramenée au temps plein, maximum de chaque contrat sur la période (contrats d'au moins 2 mois, alternants exclus). <span id="noCl" hidden>Aucune classification n'est déclarée dans ces DSN : la colonne est masquée. </span>À comparer à la grille de la convention : une valeur basse vient souvent d'une absence ou d'une embauche en cours de mois, voir le détail par salarié dans le classeur de tests.</p>
+      <div class="scroll"><table class="stack" id="tPostes"><thead><tr><th>Société</th><th>IDCC</th><th>Emploi</th><th>Statut</th><th class="cl">Classification</th><th>Contrats</th><th>Mini</th><th>Médiane</th><th>Maxi</th><th>Convention</th></tr></thead><tbody></tbody></table></div>
       <div class="bar" style="margin-top:10px"><button type="button" class="btn sm" id="pPlus" hidden>Afficher plus</button><p class="hint" id="pMore" style="margin:0"></p></div>
     </section>
 </div>
@@ -465,9 +465,10 @@ function render(A, S, R, Y) {
 let POSTES = [], pShown = 40, LAST = null;
 const eur = v => v == null ? "" : v.toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function drawPostes() {
-  const q = $("pFilter").value.trim().toLowerCase(), MAX = pShown;
+  const q = $("pFilter").value.trim().toLowerCase(), MAX = pShown, noCl = POSTES.length > 0 && POSTES.every(a => a.classif_absente);
+  $("tPostes").querySelector("th.cl").hidden = noCl; $("noCl").hidden = !noCl;
   const L = POSTES.filter(a => !q || [a.soc, a.idcc, a.emploi, a.statut, a.classif].join(" ").toLowerCase().includes(q));
-  $("tPostes").tBodies[0].innerHTML = L.slice(0, MAX).map(a => `<tr><td><b>${esc(a.soc)}</b></td><td>${esc(a.idcc)}</td><td>${esc(a.emploi)}</td><td>${esc(a.statut)}</td><td>${a.classif_absente ? '<span class="badge w">Absente</span>' : esc(a.classif)}</td><td class="n">${a.nb}</td><td class="n">${eur(a.min)}</td><td class="n">${eur(a.med)}</td><td class="n">${eur(a.max)}</td><td>${a.liens.fiche ? `<a href="${esc(a.liens.fiche)}" target="_blank" rel="noopener">Fiche CCN</a>` : ""}${a.liens.legifrance ? ` · <a href="${esc(a.liens.legifrance)}" target="_blank" rel="noopener">Légifrance</a>` : ""}</td></tr>`).join("");
+  $("tPostes").tBodies[0].innerHTML = L.slice(0, MAX).map(a => `<tr><td><b>${esc(a.soc)}</b></td><td>${esc(a.idcc)}</td><td>${esc(a.emploi)}</td><td>${esc(a.statut)}</td>${noCl ? "" : `<td>${a.classif_absente ? '<span class="badge w">Absente</span>' : esc(a.classif)}</td>`}<td class="n">${a.nb}</td><td class="n">${eur(a.min)}</td><td class="n">${eur(a.med)}</td><td class="n">${eur(a.max)}</td><td>${a.liens.fiche ? `<a href="${esc(a.liens.fiche)}" target="_blank" rel="noopener">Fiche CCN</a>` : ""}${a.liens.legifrance ? ` · <a href="${esc(a.liens.legifrance)}" target="_blank" rel="noopener">Légifrance</a>` : ""}</td></tr>`).join("");
   $("pPlus").hidden = L.length <= MAX; $("pMore").textContent = L.length > MAX ? `${MAX} postes affichés sur ${L.length}. Filtrez ou affichez la suite ; tous figurent dans l'onglet « Postes (synthèse) » du classeur de tests.` : `${L.length} poste(s). Les liens ouvrent la convention dans un nouvel onglet ; seul le numéro IDCC quitte la page à ce moment.`;
 }
 $("pFilter").addEventListener("input", () => { pShown = 40; drawPostes(); });

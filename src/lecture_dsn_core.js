@@ -346,16 +346,19 @@ async function ecrireTests(ExcelJS, A, S, R, code) {
   }
   if (T.postes) {
     const lk = (u, t) => u ? {text: t, hyperlink: u} : "";
-    const wp = feuille("Postes", ["Société", "Salarié", "IDCC", "Emploi", "Statut", "Classification déclarée", "Contrat", "Dispositif", "Unité", "Quotité", "Quotité de référence", "Temps partiel", "Dernier mois", "Brut du dernier mois", "Base du dernier mois", "Base temps plein (dernier mois)", "Base temps plein (maximum)", "Taux horaire de base", "Mois présents", "Minimum conventionnel (à saisir)", "Écart (base temps plein max − minimum)", "Fiche convention", "Légifrance"],
-      R.Postes.map(p => [p.soc, p.sal, p.idcc, p.emploi, p.statut, p.classif, p.nature, p.dispo, UNITE[p.unite] || p.unite || "", p.quot || null, p.quot_ref || null, p.tp ? "Oui" : "", p.mois, p.brut, p.base, p.etp || null, p.max_etp || null, p.taux_h, p.nb, null, null, lk(p.liens.fiche, "Fiche CCN"), lk(p.liens.legifrance, "Légifrance")]),
-      [10, 14, 7, 30, 18, 26, 8, 16, 9, 9, 10, 8, 9, 12, 12, 13, 13, 10, 8, 14, 16, 12, 12],
-      "C402 : base mensuelle (rubrique 51.010) ramenée au temps plein (quotité de référence / quotité). Le maximum sur la période limite l'effet des absences. Saisir le minimum de la grille en colonne T : l'écart se calcule. Comparaison à faire par l'utilisateur, sans calcul automatique des minima.");
-    R.Postes.forEach((p, i) => { const r = 4 + i; wp.getCell(r, 21).value = {formula: `IF(OR(T${r}="",Q${r}=""),"",Q${r}-T${r})`}; [14, 15, 16, 17, 18, 20, 21].forEach(c => wp.getCell(r, c).numFmt = "#,##0.00"); });
-    const wa = feuille("Postes (synthèse)", ["Société", "IDCC", "Emploi", "Statut", "Classification déclarée", "Contrats", "Contrats retenus", "Base temps plein mini", "Médiane", "Maxi", "Minimum conventionnel (à saisir)", "Écart mini − minimum", "Fiche convention", "Légifrance"],
-      R.PostesAgg.map(a => [a.soc, a.idcc, a.emploi, a.statut, a.classif, a.nb, a.nb_val, a.min, a.med, a.max, null, null, lk(a.liens.fiche, "Fiche CCN"), lk(a.liens.legifrance, "Légifrance")]),
-      [10, 7, 32, 18, 26, 8, 8, 13, 11, 11, 14, 14, 12, 12],
-      "Une ligne par poste (société, IDCC, emploi, statut, classification). Base temps plein maximale de chaque contrat ; contrats présents au moins 2 mois quand il y en a, alternants exclus. Saisir le minimum en colonne K.");
-    R.PostesAgg.forEach((a, i) => { const r = 4 + i; wa.getCell(r, 12).value = {formula: `IF(OR(K${r}="",H${r}=""),"",H${r}-K${r})`}; [8, 9, 10, 11, 12].forEach(c => wa.getCell(r, c).numFmt = "#,##0.00"); });
+    // colonne « Classification » masquée quand aucune DSN n'en déclare
+    const sc = R.Postes.length > 0 && R.Postes.every(p => p.classif_absente), dp = a => sc ? a.filter((_, j) => j !== 5) : a, da = a => sc ? a.filter((_, j) => j !== 4) : a;
+    const cP = sc ? ["P", "S", 20] : ["Q", "T", 21], cA = sc ? ["G", "J", 11] : ["H", "K", 12];
+    const wp = feuille("Postes", dp(["Société", "Salarié", "IDCC", "Emploi", "Statut", "Classification déclarée", "Contrat", "Dispositif", "Unité", "Quotité", "Quotité de référence", "Temps partiel", "Dernier mois", "Brut du dernier mois", "Base du dernier mois", "Base temps plein (dernier mois)", "Base temps plein (maximum)", "Taux horaire de base", "Mois présents", "Minimum conventionnel (à saisir)", "Écart (base temps plein max − minimum)", "Fiche convention", "Légifrance"]),
+      R.Postes.map(p => dp([p.soc, p.sal, p.idcc, p.emploi, p.statut, p.classif, p.nature, p.dispo, UNITE[p.unite] || p.unite || "", p.quot || null, p.quot_ref || null, p.tp ? "Oui" : "", p.mois, p.brut, p.base, p.etp || null, p.max_etp || null, p.taux_h, p.nb, null, null, lk(p.liens.fiche, "Fiche CCN"), lk(p.liens.legifrance, "Légifrance")])),
+      dp([10, 14, 7, 30, 18, 26, 8, 16, 9, 9, 10, 8, 9, 12, 12, 13, 13, 10, 8, 14, 16, 12, 12]),
+      `C402 : base mensuelle (rubrique 51.010) ramenée au temps plein (quotité de référence / quotité). Le maximum sur la période limite l'effet des absences. Saisir le minimum de la grille en colonne ${cP[1]} : l'écart se calcule. Comparaison à faire par l'utilisateur, sans calcul automatique des minima.${sc ? " Aucune classification déclarée dans les DSN : colonne masquée." : ""}`);
+    R.Postes.forEach((p, i) => { const r = 4 + i, [q, t, c0] = cP; wp.getCell(r, c0).value = {formula: `IF(OR(${t}${r}="",${q}${r}=""),"",${q}${r}-${t}${r})`}; (sc ? [13, 14, 15, 16, 17, 19, 20] : [14, 15, 16, 17, 18, 20, 21]).forEach(c => wp.getCell(r, c).numFmt = "#,##0.00"); });
+    const wa = feuille("Postes (synthèse)", da(["Société", "IDCC", "Emploi", "Statut", "Classification déclarée", "Contrats", "Contrats retenus", "Base temps plein mini", "Médiane", "Maxi", "Minimum conventionnel (à saisir)", "Écart mini − minimum", "Fiche convention", "Légifrance"]),
+      R.PostesAgg.map(a => da([a.soc, a.idcc, a.emploi, a.statut, a.classif, a.nb, a.nb_val, a.min, a.med, a.max, null, null, lk(a.liens.fiche, "Fiche CCN"), lk(a.liens.legifrance, "Légifrance")])),
+      da([10, 7, 32, 18, 26, 8, 8, 13, 11, 11, 14, 14, 12, 12]),
+      `Une ligne par poste (société, IDCC, emploi, statut${sc ? "" : ", classification"}). Base temps plein maximale de chaque contrat ; contrats présents au moins 2 mois quand il y en a, alternants exclus. Saisir le minimum en colonne ${cA[1]}.${sc ? " Aucune classification déclarée dans les DSN : colonne masquée." : ""}`);
+    R.PostesAgg.forEach((a, i) => { const r = 4 + i, [h, k, c0] = cA; wa.getCell(r, c0).value = {formula: `IF(OR(${k}${r}="",${h}${r}=""),"",${h}${r}-${k}${r})`}; (sc ? [7, 8, 9, 10, 11] : [8, 9, 10, 11, 12]).forEach(c => wa.getCell(r, c).numFmt = "#,##0.00"); });
   }
   feuille("Fichiers", ["Fichier", "Statut"], [...A.decls.map(d => [d.path, "Lu"]), ...A.doublons.map(([a, b]) => [a, "Doublon de " + b.split("/").pop()]), ...A.ignores.map(p => [p, "Ignoré (pas une DSN)"])], [90, 40]);
   return wb.xlsx.writeBuffer();
