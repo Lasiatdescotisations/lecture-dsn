@@ -23,7 +23,7 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--a
 :where(button,a,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .top{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 20px;height:56px}
 .brand{display:flex;align-items:center;gap:9px;white-space:nowrap}
-.brand .txt{font-family:var(--brand);font-weight:600;letter-spacing:.05em;font-size:17px}
+.brand .txt{display:grid;line-height:1.1}.brand .txt b{font-family:var(--brand);font-weight:600;letter-spacing:.05em;font-size:17px}.brand .txt small{font-size:11px;color:var(--muted)}.brand .txt em{font-style:normal;font-family:var(--brand);font-weight:600;letter-spacing:.05em;color:var(--accent)}
 .mark{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
 .nav{display:flex;gap:2px;height:100%}
 .nav button{display:flex;align-items:center;padding:0 13px;background:none;border:0;color:var(--ink-2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
@@ -113,7 +113,7 @@ td a{color:var(--accent);text-underline-offset:2px;white-space:nowrap}
 .about h3{margin:16px 0 4px;font-size:14px}
 .about ul{padding-left:18px;margin:6px 0}
 @media(max-width:600px){table{font-size:12.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
-.beta{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.08em;background:var(--warn-soft);color:var(--warn-ink);border-radius:5px;padding:2px 6px}
+.beta{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;background:var(--warn-soft);color:var(--warn-ink);border-radius:5px;padding:2px 6px}
 .betabar{background:var(--warn-soft);color:var(--warn-ink);font-size:12.5px;padding:7px 20px;text-align:center;border-bottom:1px solid var(--line)}
 .betabar b{font-weight:600}
 .nav .test{margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--warn-soft);color:var(--warn-ink);border-radius:20px;padding:1px 7px}
@@ -129,14 +129,14 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></span><span class="txt">Lecture DSN</span><span class="beta" title="Version bêta : outil en cours de mise au point">BÊTA</span></div>
+  <div class="brand"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg></span><span class="txt"><b>Lecture DSN</b><small>par <em>Antevorta</em></small></span><span class="beta" id="ver" title="Version bêta : outil en cours de mise au point">Bêta</span></div>
   <nav class="nav" aria-label="Sections">
     <button type="button" data-v="analyse" class="on">Analyse</button>
     <button type="button" data-v="ifc">Fin de carrière<span class="test">en test</span></button>
     <button type="button" data-v="params">Paramètres<span class="count" id="modCount" hidden>0</span></button>
     <button type="button" data-v="apropos">À propos</button>
   </nav>
-  <div class="top-right"><span class="lockp" title="Les fichiers ne quittent pas cet ordinateur"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lt">Traitement local</span></span><span class="v" id="ver"></span></div>
+  <div class="top-right"><span class="lockp" title="Les fichiers ne quittent pas cet ordinateur"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lt">Traitement local</span></span></div>
 </header>
 <div class="betabar" role="note"><b>Version bêta.</b> Cette page demande une certaine pratique de la DSN et de la paie : chaque résultat est une piste à vérifier sur pièces.</div>
 
@@ -323,7 +323,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const D = DSN.DEFAUTS, KEY = "lecture-dsn-params-v1", HAS_KIT = KIT_B64.length > 100;
-$("ver").textContent = "v" + DSN.VERSION.split(" ")[0];
+$("ver").textContent = "Bêta " + DSN.VERSION.split(" ")[0];
 const TESTS = [
   ["hs", "Heures supplémentaires", "Cumul annuel par salarié et dépassement du contingent", "C312"],
   ["cdd", "Contrats à durée déterminée", "Durée, motif, poursuite après le terme, carence", "C304 · C305"],
