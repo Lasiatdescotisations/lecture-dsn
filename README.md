@@ -43,6 +43,10 @@ L'onglet « Fin de carrière » évalue l'engagement d'indemnités de départ à
 - Barème légal, ou barème conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405. Ces barèmes sont repris de résumés publics, sans les clauses particulières : vérifiez-les sur Légifrance.
 - Sorties : détail par salarié, total par société et par catégorie, sensibilité au taux et à la progression des salaires, rapport PDF et classeur Excel générés dans le navigateur.
 
+## Variante en ligne de commande
+
+`dsn_audit.py` réalise les mêmes contrôles d'audit en Python (sans le bloc Indicateurs RH ni le module IFC) : `pip install openpyxl`, puis `python dsn_audit.py DOSSIER_DSN --kit Kit_audit_social_v2.xlsx --code CLIENT-001`. Le mode d'emploi complet est dans [Mode_emploi_outil_DSN.md](Mode_emploi_outil_DSN.md).
+
 ## Confidentialité
 
 Les salariés sont désignés par un identifiant de 4 caractères tiré du NIR (empreinte SHA-1 non réversible), avec ou sans initiales. Ne publiez jamais de DSN réelles dans ce dépôt.
