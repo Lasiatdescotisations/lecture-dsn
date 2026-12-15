@@ -24,6 +24,14 @@ Une page web autonome qui lit les DSN mensuelles (format texte) et réalise des 
 | Totaux mensuels | Brut et versements par établissement | |
 | Postes et minima | Emploi, statut, classification et base ramenée au temps plein par poste, avec lien vers la convention (fiche du Code du travail numérique, Légifrance) ; minimum à saisir dans le classeur, écart calculé | |
 
+### Indicateurs RH (en supplément, désactivés par défaut)
+
+| Option | Contenu | Blocs DSN |
+|---|---|---|
+| Effectifs et mouvements | Effectif et ETP, entrées, sorties, turnover, répartitions, pyramide des âges, motifs de sortie | 30, 40, 62, 86 |
+| Absentéisme | Arrêts par motif, jours, taux d'absentéisme, activité partielle et autres suspensions | 60, 65 |
+| Cohérence de la DSN | Contrats sans fin déclarée ou déclarés après leur fin, NIR, PCS-ESE, arrêts sans reprise, mois manquants, taux AT | 30, 40, 60, 62 |
+
 Chaque contrôle peut être exclu de l'analyse. Les paramètres utilisés sont reportés dans le classeur produit.
 
 ## Indemnités de fin de carrière (module en test)
@@ -34,6 +42,10 @@ L'onglet « Fin de carrière » évalue l'engagement d'indemnités de départ à
 - Hypothèses réglables : date d'évaluation, départ volontaire ou mise à la retraite, âges de départ, taux d'actualisation, progression des salaires, charges, rotation par tranche d'âge (avec le taux observé dans les DSN), mortalité (table Insee 2023-2025), attribution linéaire ou selon la décision IFRIC de 2021.
 - Barème légal, ou barème conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405. Ces barèmes sont repris de résumés publics, sans les clauses particulières : vérifiez-les sur Légifrance.
 - Sorties : détail par salarié, total par société et par catégorie, sensibilité au taux et à la progression des salaires, rapport PDF et classeur Excel générés dans le navigateur.
+
+## Variante en ligne de commande
+
+`dsn_audit.py` réalise les mêmes contrôles d'audit en Python (sans le bloc Indicateurs RH ni le module IFC) : `pip install openpyxl`, puis `python dsn_audit.py DOSSIER_DSN --kit Kit_audit_social_v2.xlsx --code CLIENT-001`. Le mode d'emploi complet est dans [Mode_emploi_outil_DSN.md](Mode_emploi_outil_DSN.md).
 
 ## Confidentialité
 

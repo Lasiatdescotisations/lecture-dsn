@@ -77,6 +77,10 @@ label.f>span{display:block;margin-bottom:4px}
 .t b{font-weight:600;font-size:13.5px}
 .t .ref{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
 .t small{display:block;color:var(--ink-2);font-size:12px}
+.subh{margin:16px 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.subh .badge{text-transform:none;letter-spacing:0}
+.rhgrid{display:grid;gap:14px}
+.rhgrid h3{margin:4px 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .result{padding:0;overflow:hidden}
 .res-top{padding:18px;background:linear-gradient(180deg,var(--accent-soft),transparent)}
 .res-lab{font-size:12px;color:var(--ink-2);font-weight:500}
@@ -161,6 +165,8 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
     <section class="card">
       <h2><span class="n">2</span>Contrôles à inclure<span class="sp"><button type="button" class="btn sm" id="allOn">Tout inclure</button><button type="button" class="btn sm" id="allOff">Tout exclure</button></span></h2>
       <div class="tests" id="tests"></div>
+      <h3 class="subh">Indicateurs RH<span class="badge off">En supplément</span></h3>
+      <div class="tests" id="testsRH"></div>
       <p class="hint">Les seuils et durées de chaque contrôle se règlent dans l'onglet Paramètres.</p>
     </section>
     <section class="card" id="resTests" hidden>
@@ -203,6 +209,17 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
       <p class="hint" style="margin:0 0 10px">Base mensuelle ramenée au temps plein, maximum de chaque contrat sur la période (contrats d'au moins 2 mois, alternants exclus). <span id="noCl" hidden>Aucune classification n'est déclarée dans ces DSN : la colonne est masquée. </span>À comparer à la grille de la convention : une valeur basse vient souvent d'une absence ou d'une embauche en cours de mois, voir le détail par salarié dans le classeur de tests.</p>
       <div class="scroll"><table class="stack" id="tPostes"><thead><tr><th>Société</th><th>IDCC</th><th>Emploi</th><th>Statut</th><th class="cl">Classification</th><th>Contrats</th><th>Mini</th><th>Médiane</th><th>Maxi</th><th>Convention</th></tr></thead><tbody></tbody></table></div>
       <div class="bar" style="margin-top:10px"><button type="button" class="btn sm" id="pPlus" hidden>Afficher plus</button><p class="hint" id="pMore" style="margin:0"></p></div>
+    </section>
+  <section class="card" id="resRH" style="margin-top:14px" hidden>
+      <h2>Indicateurs RH<span class="sp hint" style="margin:0" id="rhPer"></span></h2>
+      <div class="rhgrid">
+        <div id="rhEffBox"><h3>Effectifs et mouvements</h3><div class="scroll"><table class="stack" id="tRhEff"><thead><tr><th>Société</th><th>Effectif fin</th><th>ETP fin</th><th>Effectif moyen</th><th>Entrées</th><th>Sorties</th><th>Turnover</th><th>Départs CDI</th><th>Femmes</th><th>Cadres</th><th>Âge moyen</th><th>Ancienneté</th></tr></thead><tbody></tbody></table></div>
+          <p class="hint">Turnover et départs de CDI ramenés à 12 mois. Répartitions par sexe, catégorie, âge, ancienneté et contrat, pyramide des âges et motifs de sortie dans le classeur de tests (onglets RH).</p></div>
+        <div id="rhAbsBox"><h3>Absentéisme</h3><div class="scroll"><table class="stack" id="tRhAbs"><thead><tr><th>Société</th><th>Arrêts</th><th>Salariés</th><th>Jours maladie</th><th>Jours AT, MP, trajet</th><th>Jours maternité, paternité</th><th>Arrêts de 3 j ou moins</th><th>Arrêts de plus de 90 j</th><th>Taux maladie</th><th>Taux d'absentéisme</th><th>Autres suspensions</th></tr></thead><tbody></tbody></table></div>
+          <p class="hint">Jours calendaires d'arrêt (bloc 60) rapportés aux jours théoriques (effectif fin de mois × jours du mois). Le taux d'absentéisme couvre maladie et AT, MP, trajet, hors maternité et paternité. Détail par arrêt dans le classeur.</p></div>
+        <div id="rhQualBox"><h3>Cohérence de la DSN</h3><div class="scroll"><table class="stack" id="tRhQual"><thead><tr><th>Anomalie</th><th>Nombre</th><th>Sociétés</th></tr></thead><tbody></tbody></table></div>
+          <p class="hint">Pistes à vérifier, pas des erreurs certaines. Détail par salarié dans l'onglet « Cohérence DSN (détail) » du classeur.</p></div>
+      </div>
     </section>
 </div>
 
@@ -297,6 +314,13 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
       <li>L'effectif utilisé est le nombre de salariés présents en fin de mois, hors mandataires, et non l'effectif moyen au sens de la sécurité sociale.</li>
       <li>Une alerte n'est pas un constat : chaque ligne se vérifie sur pièces.</li>
     </ul>
+    <h3>Indicateurs RH (en supplément)</h3>
+    <ul>
+      <li>Trois options à cocher, désactivées par défaut : effectifs et mouvements, absentéisme, cohérence de la DSN. Elles ajoutent des onglets « RH » et « Cohérence DSN » au classeur de tests, sans changer le kit prérempli.</li>
+      <li>Effectif : salariés présents en fin de mois, comptés une fois, mandataires exclus. ETP : quotité rapportée à la quotité de référence, plafonnée à 1. Turnover : moyenne des entrées et des sorties rapportée à l'effectif moyen, ramenée à 12 mois.</li>
+      <li>Absentéisme : arrêts du bloc 60, dédoublonnés d'un mois à l'autre, en jours calendaires sur les mois déclarés. Le bloc 65 donne l'activité partielle et les autres suspensions. Ce taux n'a pas de définition légale : précisez la formule si vous le diffusez.</li>
+      <li>Cohérence : contrat qui disparaît sans fin déclarée, contrat déclaré après sa fin, NIR absent ou provisoire, sexe et NIR discordants, date de naissance, code PCS-ESE, arrêt interrompu sans date de reprise, mois manquant, plusieurs taux AT dans un établissement.</li>
+    </ul>
     <h3>Indemnités de fin de carrière (en test)</h3>
     <ul>
       <li>Population : salariés en CDI présents à la fin du dernier mois déclaré, hors alternance. Salaire de référence : le plus favorable entre la moyenne des mois disponibles et celle des 3 derniers mois.</li>
@@ -335,6 +359,10 @@ const TESTS = [
   ["sorties", "Fins de contrat", "Liste des sorties et de leur motif", "C501 à C511"],
   ["mensuel", "Totaux mensuels", "Brut et versements par établissement", "C418"],
   ["postes", "Postes et minima", "Emploi, classification et base temps plein, avec lien vers la convention", "C402"]];
+const TESTS_RH = [
+  ["rhEff", "Effectifs et mouvements", "Effectif et ETP, entrées, sorties, turnover, répartitions, pyramide des âges", "Pilotage · BDESE"],
+  ["rhAbs", "Absentéisme", "Arrêts par motif, jours, taux d'absentéisme, activité partielle et autres suspensions", "Blocs 60 · 65"],
+  ["rhQual", "Cohérence de la DSN", "Contrats sans fin déclarée, NIR provisoires, mois manquants, arrêts sans reprise…", "Conformité"]];
 const PARAMS = [
   ["Heures supplémentaires", "hs", [["contingent", "Contingent annuel", "h", 1, "220 h à défaut d'accord collectif."], ["majoration", "Majoration pour estimer le taux de base", "coef.", .05, "Le montant des heures payées est divisé par ce coefficient."]]],
   ["Contrats à durée déterminée", "cdd", [["cddMax", "Durée maximale, renouvellements compris", "mois", 1, "18 mois en droit commun ; un accord de branche peut fixer autre chose."], ["carence", "Carence : fraction du contrat précédent", "1 / x", 1, "3 = un tiers de la durée. 0 désactive le contrôle de carence."], ["tolFin", "Tolérance après la fin prévue", "jours", 1, "Écart admis avant de signaler un contrat poursuivi après son terme."]]],
@@ -346,6 +374,8 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) { P = Ob
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
 const fr = v => String(v).replace(".", ",");
 function drawTests() {
+  const tile = ([k, t, d, r]) => `<label class="t"><input type="checkbox" data-t="${k}"${P.tests[k] ? " checked" : ""}><span class="sw" aria-hidden="true"></span><span><b>${t}</b><span class="ref">${r}</span><small>${d}</small></span></label>`;
+  $("testsRH").innerHTML = TESTS_RH.map(tile).join("");
   $("tests").innerHTML = TESTS.map(([k, t, d, r]) => `<label class="t"><input type="checkbox" data-t="${k}"${P.tests[k] ? " checked" : ""}><span class="sw" aria-hidden="true"></span><span><b>${t}</b><span class="ref">${r}</span><small>${d}</small></span></label>`).join("");
 }
 function drawParams() {
@@ -357,10 +387,10 @@ function drawParams() {
     <div style="margin-top:14px"><div class="bar"><button type="button" class="btn sm" id="pickKit">${HAS_KIT ? "Utiliser un autre kit" : "Choisir un kit d'audit à préremplir"}</button><button type="button" class="btn sm" id="noKit"${kitBytes ? "" : " hidden"}>${HAS_KIT ? "Revenir au kit intégré" : "Ne pas utiliser de kit"}</button></div>
     <span class="def">${kitBytes ? "Kit utilisé : " + esc(kitLabel) : HAS_KIT ? "Kit d'audit social v2 intégré à la page." : "Aucun kit : seul le classeur de tests est produit. Le kit doit avoir le format du kit v2 (onglets Mission, Entités, Contrôles, Constats, Détail constats)."}</span><input type="file" id="inKit" accept=".xlsx" hidden></div></section>`);
   $("pgrid").innerHTML = cards.join("");
-  const mods = Object.keys(D).filter(k => k !== "tests" && P[k] !== D[k]).length + TESTS.filter(t => P.tests[t[0]] !== D.tests[t[0]]).length;
+  const mods = Object.keys(D).filter(k => k !== "tests" && P[k] !== D[k]).length + TESTS.concat(TESTS_RH).filter(t => P.tests[t[0]] !== D.tests[t[0]]).length;
   $("modCount").hidden = !mods; $("modCount").textContent = mods; $("modCount").title = mods + " réglage(s) modifié(s)";
 }
-$("tests").addEventListener("change", e => { const k = e.target.dataset.t; if (k) { P.tests[k] = e.target.checked; save(); drawParams(); } });
+["tests", "testsRH"].forEach(id => $(id).addEventListener("change", e => { const k = e.target.dataset.t; if (k) { P.tests[k] = e.target.checked; save(); drawParams(); } }));
 $("allOn").onclick = () => { TESTS.forEach(t => P.tests[t[0]] = true); save(); drawTests(); drawParams(); };
 $("allOff").onclick = () => { TESTS.forEach(t => P.tests[t[0]] = false); save(); drawTests(); drawParams(); };
 $("pgrid").addEventListener("change", async e => {
@@ -377,7 +407,12 @@ document.querySelectorAll(".nav button").forEach(b => b.onclick = () => {
   if (b.dataset.v === "ifc") ifcRun();
   scrollTo(0, 0);
 });
-let files = [], urls = [];
+let files = [], urls = [], DL = null;
+/* Dans claude.ai, les téléchargements passent par la capacité « downloads » ; en local, par un lien classique. */
+try { if (window.claude && typeof claude.use === "function") claude.use("downloads").then(x => { DL = x; }).catch(() => {}); } catch (e) {}
+const MSG_DL = {declined: "Téléchargement annulé.", rate_limited: "Un téléchargement est déjà en attente : réessayez dans un instant.", host_unavailable: "Cette application ne peut pas enregistrer de fichier : ouvrez la page dans un navigateur."};
+async function offrir(blob, nom, err) { try { await DL.save({filename: nom, data: blob}); } catch (e) { err(MSG_DL[e && e.code] || "Téléchargement impossible ici : " + ((e && e.message) || e)); } }
+["dlKit", "dlTests"].forEach(id => $(id).addEventListener("click", e => { const a = $(id); if (!DL || !a.blob) return; e.preventDefault(); offrir(a.blob, a.download, t => status(t, true)); }));
 const ok = /\.(txt|dsn|edi)$/i;
 function show() {
   const n = files.length, sz = files.reduce((a, f) => a + f.file.size, 0), socs = new Map();
@@ -416,7 +451,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 const safe = s => s.replace(/[^\w\-]+/g, "_");
 $("go").onclick = async () => {
   if (!Object.values(P.tests).some(Boolean)) { status("Aucun contrôle n'est inclus.", true); return; }
-  $("go").disabled = true; ["out", "resTests", "resSoc", "resPostes"].forEach(i => $(i).hidden = true); urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  $("go").disabled = true; ["out", "resTests", "resSoc", "resPostes", "resRH"].forEach(i => $(i).hidden = true); urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
   try {
     const code = $("code").value.trim() || "CLIENT-001", data = [];
     for (let i = 0; i < files.length; i++) { if (i % 5 === 0) { status(`Lecture des fichiers : ${i} sur ${files.length}`); prog(i / files.length * .7); await tick(); }
@@ -426,13 +461,13 @@ $("go").onclick = async () => {
     status("Préparation des classeurs…"); prog(.88); await tick();
     const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     const tBuf = await DSN.ecrireTests(ExcelJS, A, S, R, code), u2 = URL.createObjectURL(new Blob([tBuf], {type})); urls.push(u2);
-    Object.assign($("dlTests"), {href: u2, download: `Tests_DSN_${safe(code)}.xlsx`});
+    Object.assign($("dlTests"), {href: u2, download: `Tests_DSN_${safe(code)}.xlsx`, blob: new Blob([tBuf], {type})});
     const kit = kitBytes || (HAS_KIT ? b64(KIT_B64) : null);
     $("dlKit").hidden = !kit;
     if (kit) { const kBuf = await DSN.remplirKit(JSZip, DOMParser, XMLSerializer, kit, A, S, R, code), u1 = URL.createObjectURL(new Blob([kBuf], {type})); urls.push(u1);
-      Object.assign($("dlKit"), {href: u1, download: `Kit_${safe(code)}_prerempli.xlsx`}); }
+      Object.assign($("dlKit"), {href: u1, download: `Kit_${safe(code)}_prerempli.xlsx`, blob: new Blob([kBuf], {type})}); }
     render(A, S, R, Y); prog(null); LAST = {A, code}; ifcRun();
-    ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false); $("resPostes").hidden = !P.tests.postes;
+    ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false); $("resPostes").hidden = !P.tests.postes; $("resRH").hidden = !R.RH;
     status(`Terminé : ${Y.decls} déclarations, ${Y.societes} sociétés, ${Y.periode}.`);
   } catch (err) { prog(null); status("Erreur : " + err.message, true); console.error(err); }
   $("go").disabled = !files.length;
@@ -450,6 +485,10 @@ function render(A, S, R, Y) {
     ["sorties", "Fins de contrat", "ok", "Information", `${Y.sorties} fins de contrat, à rapprocher des dossiers de rupture.`, 0],
     ["mensuel", "Totaux mensuels", "ok", "Information", "Bruts et versements par établissement dans le classeur de tests.", 0],
     ["postes", "Postes et minima", "w", "À comparer", `${Y.postes} postes (${Y.postes_sal} contrats) à comparer aux minima de la convention.`, 0]];
+  const H = R.RH;
+  if (H && T.rhEff) L.push(["rhEff", "Effectifs et mouvements (RH)", "ok", "Information", H.parSoc.map(p => `${p.soc} : ${p.eff_fin} salariés, ${p.entrees} entrées, ${p.sorties} sorties`).join(" ; ") + ".", 0]);
+  if (H && T.rhAbs) L.push(["rhAbs", "Absentéisme (RH)", "ok", "Information", `${H.arrets.length} arrêts et ${H.susp.length} autres suspensions sur la période.`, 0]);
+  if (H && T.rhQual) L.push(["rhQual", "Cohérence de la DSN (RH)", H.qual.length ? "w" : "ok", H.qual.length ? "À examiner" : "Conforme", `${H.qual.length} anomalie(s) de cohérence à vérifier.`, H.qual.length]);
   const on = L.filter(l => T[l[0]]), pts = on.filter(l => l[5]).length;
   $("rBig").textContent = pts; $("rSub").textContent = `sur ${on.length} contrôle(s) inclus · ${Y.periode}`;
   const st = l => `<span class="badge ${T[l[0]] ? l[2] : "off"}">${T[l[0]] ? esc(l[3]) : "Exclu"}</span>`;
@@ -461,6 +500,17 @@ function render(A, S, R, Y) {
   $("tFiles").tBodies[0].innerHTML = F.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
   $("iniNote").hidden = !P.initiales;
   POSTES = R.PostesAgg; pShown = 40; drawPostes();
+  if (H) drawRH(H, T);
+}
+const pcf = v => v == null ? "" : fr(v) + " %";
+function drawRH(H, T) {
+  $("rhEffBox").hidden = !T.rhEff; $("rhAbsBox").hidden = !T.rhAbs; $("rhQualBox").hidden = !T.rhQual;
+  $("rhPer").textContent = "Répartitions à la fin du dernier mois déclaré de chaque société";
+  $("tRhEff").tBodies[0].innerHTML = H.parSoc.map(p => `<tr><td><b>${esc(p.soc)}</b></td><td class="n">${p.eff_fin}</td><td class="n">${fr(p.etp_fin)}</td><td class="n">${fr(p.eff_moy)}</td><td class="n">${p.entrees}</td><td class="n">${p.sorties}</td><td class="n">${pcf(p.turnover)}</td><td class="n">${pcf(p.depCDI)}</td><td class="n">${pcf(p.femmes)}</td><td class="n">${pcf(p.cadres)}</td><td class="n">${p.age == null ? "" : fr(p.age) + " ans"}</td><td class="n">${p.anc == null ? "" : fr(p.anc) + " ans"}</td></tr>`).join("");
+  $("tRhAbs").tBodies[0].innerHTML = H.absSoc.map(a => `<tr><td><b>${esc(a.soc)}</b></td><td class="n">${a.arrets}</td><td class="n">${a.salaries}</td><td class="n">${a.j_mal}</td><td class="n">${a.j_at}</td><td class="n">${a.j_fam}</td><td class="n">${a.courts}</td><td class="n">${a.longs}</td><td class="n">${pcf(a.tx_mal)}</td><td class="n"><b>${pcf(a.tx_global)}</b></td><td class="n">${a.susp ? a.susp + " (" + a.j_susp + " j)" : "0"}</td></tr>`).join("");
+  const ty = new Map(); for (const q of H.qual) { const o = ty.get(q.type) || {n: 0, s: new Set()}; o.n++; o.s.add(q.soc); ty.set(q.type, o); }
+  $("tRhQual").tBodies[0].innerHTML = ty.size ? [...ty].sort((a, b) => b[1].n - a[1].n).map(([t, o]) => `<tr><td>${esc(t)}</td><td class="n">${o.n}</td><td>${esc([...o.s].sort().join(", "))}</td></tr>`).join("")
+    : `<tr><td colspan="3">Aucune anomalie détectée.</td></tr>`;
 }
 let POSTES = [], pShown = 40, LAST = null;
 const eur = v => v == null ? "" : v.toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -529,7 +579,7 @@ function drawIfc() {
 }
 $("iFilter").addEventListener("input", () => { iShown = 40; drawIfc(); });
 $("iPlus").onclick = () => { iShown += 80; drawIfc(); };
-function telecharger(buf, type, nom) { const u = URL.createObjectURL(new Blob([buf], {type})), a = document.createElement("a"); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+function telecharger(buf, type, nom) { if (DL) { offrir(new Blob([buf], {type}), nom, t => { $("ifcStatus").textContent = t; $("ifcStatus").className = "msg err"; }); return; } const u = URL.createObjectURL(new Blob([buf], {type})), a = document.createElement("a"); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 $("dlPdf").onclick = () => { if (!ifcE) return; try { const code = $("code").value.trim() || "CLIENT-001";
   telecharger(IFC.pdf(window.jspdf.jsPDF, ifcE, ifcS, code, $("hAuteur").value.trim()), "application/pdf", `IFC_${safe(code)}.pdf`); } catch (err) { $("ifcStatus").textContent = "Erreur PDF : " + err.message; $("ifcStatus").className = "msg err"; console.error(err); } };
 $("dlIfcX").onclick = async () => { if (!ifcE) return; const code = $("code").value.trim() || "CLIENT-001";
