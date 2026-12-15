@@ -24,6 +24,14 @@ Une page web autonome qui lit les DSN mensuelles (format texte) et réalise des 
 | Totaux mensuels | Brut et versements par établissement | |
 | Postes et minima | Emploi, statut, classification et base ramenée au temps plein par poste, avec lien vers la convention (fiche du Code du travail numérique, Légifrance) ; minimum à saisir dans le classeur, écart calculé | |
 
+### Indicateurs RH (en supplément, désactivés par défaut)
+
+| Option | Contenu | Blocs DSN |
+|---|---|---|
+| Effectifs et mouvements | Effectif et ETP, entrées, sorties, turnover, répartitions, pyramide des âges, motifs de sortie | 30, 40, 62, 86 |
+| Absentéisme | Arrêts par motif, jours, taux d'absentéisme, activité partielle et autres suspensions | 60, 65 |
+| Cohérence de la DSN | Contrats sans fin déclarée ou déclarés après leur fin, NIR, PCS-ESE, arrêts sans reprise, mois manquants, taux AT | 30, 40, 60, 62 |
+
 Chaque contrôle peut être exclu de l'analyse. Les paramètres utilisés sont reportés dans le classeur produit.
 
 ## Indemnités de fin de carrière (module en test)
