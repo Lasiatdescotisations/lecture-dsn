@@ -1,0 +1,80 @@
+/* Tests du contre-calcul : node --test tests/*.test.js (aucune dépendance, sauf ExcelJS pour le classeur). */
+"use strict";
+const test = require("node:test"), assert = require("node:assert/strict");
+const DSN = require("../src/lecture_dsn_core.js"), COTIS = require("../src/lecture_dsn_cotis.js"), {generer, ERREURS, SOCIETES} = require("../outils/generer_dsn_fictives.js");
+const lancer = fichiers => { const A = DSN.analyser(fichiers.map(f => ({path: f.path, bytes: new TextEncoder().encode(f.texte)}))); return {A, C: COTIS.controler(A, DSN.societes(A), DSN.ident)}; };
+const modifier = (fs, chemin, f) => fs.map(x => x.path === chemin ? {...x, texte: f(x.texte)} : x);
+const court = C => C.ecarts.map(e => [e.soc, e.mois[1], e.sal.slice(-5), e.controle, e.code, e.niveau, e.detail].join(" | "));
+const FICHIER = "ALPHA/ALPHA_202702.txt";
+
+test("lecteur : cotisations rattachées à leur base, logiciel émetteur, bordereau", () => {
+  const {A} = lancer(generer()), d = A.decls.find(x => x.path === FICHIER), i = d.individus[0];
+  assert.equal(d.logiciel.nom, "PaieFictive"); assert.equal(d.logiciel.norme, "P27V01");
+  assert.deepEqual(i.bases.map(b => b.champs["001"]), ["02", "03", "07", "04"]);
+  assert.deepEqual(i.bases[0].cotisations.map(c => c["001"]), ["076", "049"]);
+  assert.equal(i.bases[1].composants[0]["001"], "01");
+  assert.equal(i.bases.flatMap(b => b.cotisations).length, i["81"].length);
+  assert.equal(d.bordereaux[0].lignes.length, d.bordereau.length);
+});
+
+test("DSN fictives justes : aucun écart, et chaque contrôle a tourné", () => {
+  const {C} = lancer(generer());
+  assert.deepEqual(court(C), []);
+  for (const k in COTIS.CONTROLES) assert.ok(C.stats[k].testes > 0, k);
+  const attendus = SOCIETES.reduce((n, s) => n + s.salaries.length, 0); assert.equal(C.salaries, attendus);
+});
+
+for (const [nom, e] of Object.entries(ERREURS)) test(`erreur injectée ${nom} : signalée au bon endroit`, () => {
+  const {A, C} = lancer(generer({erreurs: [nom]}));
+  const k = e.id && SOCIETES.find(s => s.code === e.soc).salaries.findIndex(s => s.id === e.id);
+  const sal = e.id ? A.indiv.filter(x => x.soc === e.soc)[k].sal : "";
+  assert.ok(C.ecarts.some(x => x.controle === e.controle && x.code === e.code && x.soc === e.soc && x.mois[1] === e.mois && x.sal === sal && x.niveau === "Erreur certaine"), court(C).join("\n"));
+  assert.ok(C.ecarts.every(x => x.soc === e.soc && (!x.sal || x.sal === sal)), "autre salarié ou société signalé :\n" + court(C).join("\n"));
+});
+
+test("toutes les erreurs ensemble : chacune reste visible", () => {
+  const {C} = lancer(generer({erreurs: Object.keys(ERREURS)}));
+  for (const [nom, e] of Object.entries(ERREURS)) assert.ok(C.ecarts.some(x => x.controle === e.controle && x.code === e.code && x.soc === e.soc && x.mois[1] === e.mois), nom);
+  assert.equal(C.logiciels.length, 2); assert.equal(C.logiciels.reduce((n, l) => n + l.certaines + l.verifier, 0), C.ecarts.length);
+});
+
+test("donnée manquante : non contrôlé, jamais zéro", () => {
+  const {C} = lancer(modifier(generer(), FICHIER, t => t.replace(/S21\.G00\.81\.007,'15\.45'\r\n/, "")));
+  assert.deepEqual(court(C), []); assert.equal(C.stats.montant.non.get("Taux absent (81.007)"), 1);
+  const sans = lancer(modifier(generer(), FICHIER, t => t.replace(/S21\.G00\.2[23]\.\d+,'.*'\r\n/g, ""))).C;
+  assert.deepEqual(court(sans), []); assert.equal(sans.stats.bordereau.non.size, 1);
+});
+
+test("régularisation d'une période antérieure : écartée et comptée", () => {
+  const {C} = lancer(modifier(generer(), FICHIER, t => t.replace("S90.G00.90.001", "S21.G00.78.001,'03'\r\nS21.G00.78.002,'01012027'\r\nS21.G00.78.003,'31012027'\r\nS21.G00.78.004,'500.00'\r\nS21.G00.81.001,'075'\r\nS21.G00.81.003,'500.00'\r\nS21.G00.81.004,'1.00'\r\nS21.G00.81.007,'13.00'\r\nS90.G00.90.001")));
+  assert.deepEqual(court(C), []); assert.deepEqual(C.regul, {bases: 1, salaries: 1});
+});
+
+test("annule et remplace : seule la dernière déclaration compte", () => {
+  const f = generer({erreurs: ["MONTANT_VIEILLESSE"]}), bon = generer().find(x => x.path === FICHIER);
+  f.push({path: "ALPHA/ALPHA_202702_AR.txt", texte: bon.texte.replace("S20.G00.05.002,'01'", "S20.G00.05.002,'03'").replace("S20.G00.05.004,'2'", "S20.G00.05.004,'9'")});
+  const {C} = lancer(f); assert.deepEqual(court(C), []); assert.equal(C.ecartees.length, 1); assert.equal(C.ecartees[0][0], FICHIER);
+});
+
+test("mois précédents absents : un dépassement du plafond devient un point à vérifier", () => {
+  const {C} = lancer(generer({erreurs: ["PLAFOND_OUBLIE"]}).filter(f => !f.path.startsWith("ALPHA")).concat(
+    modifier(generer(), "x", t => t).filter(f => f.path === FICHIER).map(f => ({...f, texte: f.texte.replace("S21.G00.78.004,'4075.00'", "S21.G00.78.004,'5200.00'")}))));
+  const p = C.ecarts.filter(e => e.controle === "plafond"); assert.equal(p.length, 1); assert.equal(p[0].niveau, "À vérifier");
+});
+
+test("plafond d'une année inconnue : non contrôlé", () => {
+  const {C} = lancer(generer().filter(f => f.path.startsWith("ALPHA")).map(f => ({...f, texte: f.texte.replace(/(\d{4})2027'/g, "$12031'")})));
+  assert.equal(C.stats.plafond.testes, 0); assert.ok([...C.stats.plafond.non.keys()][0].includes("2031"));
+});
+
+test("effectif : FNAL et CFP comparés aux seuils", () => {
+  const f = generer().filter(x => x.path.startsWith("BETA")).map(x => ({...x, texte: x.texte.replace(/S21\.G00\.23\.001,'971'/, "S21.G00.23.001,'959'")}));
+  const {C} = lancer(f); assert.ok(C.ecarts.some(e => !e.sal && e.controle === "taux" && e.code === "128" && e.niveau === "À vérifier"));
+});
+
+test("classeur Excel : onglets et écarts", async t => {
+  let ExcelJS; try { ExcelJS = require("exceljs"); } catch (e) { return t.skip("exceljs non installé"); }
+  const {C} = lancer(generer({erreurs: Object.keys(ERREURS)})), wb = new ExcelJS.Workbook(); await wb.xlsx.load(await COTIS.ecrireExcel(ExcelJS, C, "TEST"));
+  assert.deepEqual(wb.worksheets.map(w => w.name), ["Synthèse", "Écarts par salarié", "Écarts du bordereau", "Non contrôlé", "Règles et sources"]);
+  assert.equal(wb.getWorksheet("Écarts par salarié").rowCount - 1, C.ecarts.filter(e => e.sal).length);
+});
