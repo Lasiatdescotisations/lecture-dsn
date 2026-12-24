@@ -11,7 +11,7 @@ test("lecteur : cotisations rattachées à leur base, logiciel émetteur, border
   const {A} = lancer(generer()), d = A.decls.find(x => x.path === FICHIER), i = d.individus[0];
   assert.equal(d.logiciel.nom, "PaieFictive"); assert.equal(d.logiciel.norme, "P27V01");
   assert.deepEqual(i.bases.map(b => b.champs["001"]), ["02", "03", "07", "04"]);
-  assert.deepEqual(i.bases[0].cotisations.map(c => c["001"]), ["076", "049"]);
+  assert.deepEqual(i.bases[0].cotisations.map(c => c["001"]), ["076", "049", "131", "142"]);
   assert.equal(i.bases[1].composants[0]["001"], "01");
   assert.equal(i.bases.flatMap(b => b.cotisations).length, i["81"].length);
   assert.equal(d.bordereaux[0].lignes.length, d.bordereau.length);
@@ -29,6 +29,7 @@ for (const [nom, e] of Object.entries(ERREURS)) test(`erreur injectée ${nom} : 
   const k = e.id && SOCIETES.find(s => s.code === e.soc).salaries.findIndex(s => s.id === e.id);
   const sal = e.id ? A.indiv.filter(x => x.soc === e.soc)[k].sal : "";
   assert.ok(C.ecarts.some(x => x.controle === e.controle && x.code === e.code && x.soc === e.soc && x.mois[1] === e.mois && x.sal === sal && x.niveau === "Erreur certaine"), court(C).join("\n"));
+  assert.equal(C.ecarts.length, 1, "écart répété :\n" + court(C).join("\n"));
   assert.ok(C.ecarts.every(x => x.soc === e.soc && (!x.sal || x.sal === sal)), "autre salarié ou société signalé :\n" + court(C).join("\n"));
 });
 
@@ -40,13 +41,26 @@ test("toutes les erreurs ensemble : chacune reste visible", () => {
 
 test("donnée manquante : non contrôlé, jamais zéro", () => {
   const {C} = lancer(modifier(generer(), FICHIER, t => t.replace(/S21\.G00\.81\.007,'15\.45'\r\n/, "")));
-  assert.deepEqual(court(C), []); assert.equal(C.stats.montant.non.get("Taux absent (81.007)"), 1);
+  assert.deepEqual(court(C), []); assert.equal(C.stats.montant.non.get("Taux absent ou à zéro (81.007)"), 1);
   const sans = lancer(modifier(generer(), FICHIER, t => t.replace(/S21\.G00\.2[23]\.\d+,'.*'\r\n/g, ""))).C;
   assert.deepEqual(court(sans), []); assert.equal(sans.stats.bordereau.non.size, 1);
 });
 
+test("zéro par défaut : ni assiette ni taux, donc non contrôlé pour une cotisation Urssaf, sans objet pour l'Agirc-Arrco", () => {
+  const {C} = lancer(modifier(generer(), FICHIER, t => t.replace("S21.G00.81.007,'15.45'", "S21.G00.81.007,'0.000'")));
+  assert.deepEqual(court(C), []); assert.deepEqual([...C.stats.montant.non], [["Taux absent ou à zéro (81.007)", 1]]);
+});
+
+test("plafond suivi malgré un mois sans déclaration : embauche après clôture, retour dans l'année", () => {
+  const {A, C} = lancer(generer()), b = (m, id) => A.decls.find(d => d.path === `ALPHA/ALPHA_20270${m}.txt`).individus.find(i => i["30"]["004"].endsWith(id)).bases;
+  const v = x => x.map(y => +y.champs["004"]).slice(0, 2);
+  const [a02, a03] = v(b(3, "A08")); assert.ok(a02 === a03 && a02 > 4075 * 6 / 31, "dépasse le plafond du mois, admis en cumul");
+  const [r02, r03] = v(b(3, "A09")); assert.ok(r02 > r03, "régularisation progressive après le retour");
+  assert.ok(!C.ecarts.length);
+});
+
 test("régularisation d'une période antérieure : écartée et comptée", () => {
-  const {C} = lancer(modifier(generer(), FICHIER, t => t.replace("S90.G00.90.001", "S21.G00.78.001,'03'\r\nS21.G00.78.002,'01012027'\r\nS21.G00.78.003,'31012027'\r\nS21.G00.78.004,'500.00'\r\nS21.G00.81.001,'075'\r\nS21.G00.81.003,'500.00'\r\nS21.G00.81.004,'1.00'\r\nS21.G00.81.007,'13.00'\r\nS90.G00.90.001")));
+  const {C} = lancer(modifier(generer(), FICHIER, t => t.replace("S21.G00.30.001,'27", "S21.G00.78.001,'03'\r\nS21.G00.78.002,'01012027'\r\nS21.G00.78.003,'31012027'\r\nS21.G00.78.004,'500.00'\r\nS21.G00.81.001,'075'\r\nS21.G00.81.003,'500.00'\r\nS21.G00.81.004,'1.00'\r\nS21.G00.81.007,'13.00'\r\nS21.G00.30.001,'27")));
   assert.deepEqual(court(C), []); assert.deepEqual(C.regul, {bases: 1, salaries: 1});
 });
 

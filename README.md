@@ -55,13 +55,14 @@ L'onglet « Contre-calcul » confronte la DSN à elle-même, salarié par salari
 | Taux | FNAL et CFP comparés aux taux légaux, au bordereau et à l'effectif ; versement mobilité comparé au taux du CTP 900 | 81.007, 23.003 |
 
 - Deux niveaux : « erreur certaine » et « à vérifier ». Une donnée absente donne « non contrôlé », jamais zéro.
+- Les cotisations Agirc-Arrco, la prévoyance, les réductions et les exonérations sont hors du contrôle assiette × taux : la norme n'y demande pas de taux, et des logiciels y écrivent 0.00.
 - Les régularisations de périodes antérieures et les déclarations remplacées sont écartées et comptées. Un fichier qui contient plusieurs déclarations est écarté de ce module.
 - Plafonds intégrés : 2024 à 2027 (4 075 € par mois en 2027).
 
 ### Tests et DSN fictives
 
 ```
-node outils/generer_dsn_fictives.js DOSSIER                  # 3 sociétés, 3 mois, 9 erreurs injectées
+node outils/generer_dsn_fictives.js DOSSIER                  # 3 sociétés, 3 mois, 10 erreurs injectées
 node outils/generer_dsn_fictives.js DOSSIER --sans-erreurs
 node --test tests/*.test.js
 ```
