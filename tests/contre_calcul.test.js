@@ -50,6 +50,11 @@ test("régularisation d'une période antérieure : écartée et comptée", () =>
   assert.deepEqual(court(C), []); assert.deepEqual(C.regul, {bases: 1, salaries: 1});
 });
 
+test("pseudo-SIRET en 22.002 : le bordereau reste rattaché à l'établissement déclaré", () => {
+  const {C} = lancer(modifier(generer(), FICHIER, t => t.replace("S21.G00.22.003", "S21.G00.22.002,'99999999900015'\r\nS21.G00.22.003")));
+  assert.deepEqual(court(C), []); assert.equal(C.stats.bordereau.non.size, 0);
+});
+
 test("annule et remplace : seule la dernière déclaration compte", () => {
   const f = generer({erreurs: ["MONTANT_VIEILLESSE"]}), bon = generer().find(x => x.path === FICHIER);
   f.push({path: "ALPHA/ALPHA_202702_AR.txt", texte: bon.texte.replace("S20.G00.05.002,'01'", "S20.G00.05.002,'03'").replace("S20.G00.05.004,'2'", "S20.G00.05.004,'9'")});

@@ -19,13 +19,13 @@ const CONTROLES = {
   plafond: "Plafonnement des bases",
   taux: "Taux FNAL, CFP et versement mobilité"};
 const COTIS = {"018": "Réduction générale (RGDU)", "040": "Assurance chômage", "045": "Accident du travail", "048": "AGS", "049": "FNAL", "068": "Solidarité autonomie (CSA)",
-  "072": "CSG", "074": "Allocations familiales", "075": "Assurance maladie", "076": "Assurance vieillesse", "079": "CRDS", "081": "Versement mobilité", "100": "Dialogue social",
+  "072": "CSG", "074": "Allocations familiales", "075": "Assurance maladie", "076": "Assurance vieillesse", "079": "CRDS", "081": "Versement mobilité", "082": "Versement mobilité additionnel", "100": "Dialogue social",
   "102": "Complément allocations familiales", "106": "Réduction générale, retraite complémentaire", "128": "Formation professionnelle (CFP)", "129": "CPF-CDD", "130": "Taxe d'apprentissage",
-  "131": "Agirc-Arrco", "132": "Apec", "142": "Agirc-Arrco, part patronale", "907": "Complément maladie"};
+  "131": "Agirc-Arrco", "132": "Apec", "142": "Agirc-Arrco, part patronale", "907": "Complément maladie", "918": "Versement mobilité régional et rural"};
 const BASES = {"02": "Assiette brute plafonnée", "03": "Assiette brute déplafonnée"};
 const SRC = {
   guide: "Guide Urssaf « déclarer les cotisations Urssaf en DSN » : correspondance bloc 23, blocs 78 et 81",
-  table: "Libellés des codes 81.001 (cahier technique DSN) et des CTP : rapprochement par libellé, à confirmer",
+  table: "Libellés des codes 81.001 (cahier technique DSN 2027.1) et des CTP : rapprochement par libellé, à confirmer",
   plafond: "CSS L242-1 et R242-2 ; fiche net-entreprises « unité de mesure 40 » (bloc 53, jours calendaires du plafond)",
   montant: "Cahier technique DSN : 81.003 assiette, 81.004 montant, 81.007 taux",
   taux: "FNAL 0,10 % ou 0,50 %, CFP 0,55 % ou 1 % ; taux de versement mobilité porté par le CTP 900 (23.003)"};
@@ -35,7 +35,7 @@ const RAPPROCHEMENTS = [
   {code: "128", ctp: [["959", "920"], ["971", "920"]]}, {code: "100", ctp: [["027", "920"]]}, {code: "130", ctp: [["992", "920"], ["993", "920"]]}, {code: "072", ctp: [["260", "920"]]}];
 /* CTP dont l'assiette reprend les bases 02 et 03, et CTP sans effet sur ces bases : tout autre CTP rend le rapprochement des bases incertain. */
 const CTP_BASES = ["100", "726", "863"];
-const CTP_NEUTRES = ["027", "236", "260", "332", "430", "635", "668", "669", "671", "772", "801", "900", "901", "937", "959", "971", "987", "992", "993"];
+const CTP_NEUTRES = ["027", "236", "260", "332", "430", "635", "668", "669", "671", "772", "801", "820", "822", "900", "901", "911", "917", "921", "927", "937", "959", "971", "987", "992", "993"];
 
 /* ---------- utilitaires ---------- */
 const nb = s => { if (s === undefined || s === null || s === "") return null; const x = Number(s); return Number.isFinite(x) ? x : null; };
@@ -113,7 +113,7 @@ function controler(A, S, ident, H) {
     for (const d of decls) { const B = bornes(d.mois);
       for (const b of d.bordereaux) {
         if (!courante(date(b.champs["003"]), date(b.champs["004"]), B)) continue;
-        const k = (b.champs["002"] || d.siren + d.nic) + "|" + mkey(d.mois); // 22.002 : établissement d'affectation s'il diffère
+        const k = d.siren + d.nic + "|" + mkey(d.mois); // 22.002 est un pseudo-SIRET (population de salariés) : ses lignes restent à l'établissement
         if (!out.has(k)) out.set(k, []); out.get(k).push(...b.lignes);
       } }
     return out;
@@ -181,7 +181,7 @@ function controler(A, S, ident, H) {
   }
   function quotite(f) {
     const cs = f.i["40"] || [], c = cs[0];
-    if (cs.length !== 1 || c["014"] !== "20") return {q: 1, choix: ""};
+    if (cs.length !== 1 || (c["014"] !== "20" && !c["084"])) return {q: 1, choix: ""};
     const q = nb(c["012"]), ref = nb(c["013"]);
     return q > 0 && ref > 0 && q < ref ? {q: q / ref, choix: c["084"] || "", hc: (f.i["51"] || []).some(r => r["011"] === "018")} : {q: 1, choix: ""};
   }
