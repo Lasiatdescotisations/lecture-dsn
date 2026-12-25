@@ -178,7 +178,7 @@ def analyser(dossier, nominatif, contingent):
                     soc=soc, siren=d.siren, nic=d.nic, mois=d.mois, fin_mois=d.fin_mois, nir=nir, sal=lib,
                     naiss=naiss, debut=date(c.get("001", "")), fin_prev=date(c.get("010", "")),
                     statut=c.get("002"), nature=c.get("007"), dispo=c.get("008"), num=num_c,
-                    unite=c.get("011"), quot=num(c.get("012")), quot_ref=num(c.get("013")), modal=c.get("014"),
+                    unite=c.get("011"), quot=num(c.get("013")), quot_ref=num(c.get("012")), modal=c.get("014"),
                     idcc=c.get("017"), motif=c.get("021"), classif=c.get("041"), emploi=c.get("006"),
                     risque=c.get("040"), at=c.get("043"), brut=brut, base=s51("010"),
                     hs_h=s51("017", "012"), hs_m=s51("017"),
