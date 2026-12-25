@@ -159,8 +159,8 @@ function analyser(files, P) {
         inc(M, "Brut (51.001)", brut); inc(M, "Contrats", 1);
         lignes.push({soc, siren: d.siren, nic: d.nic, mois: d.mois, fin_mois: d.fin_mois, nir, sal: lib, naiss,
           debut: date(c["001"] || ""), fin_prev: date(c["010"] || ""), statut: c["002"], nature: c["007"], dispo: c["008"],
-          num: num_c, unite: c["011"], quot: num(c["012"]), modal: c["014"], motif: c["021"], classif: c["041"],
-          emploi: c["006"], pcs: c["004"] || "", at: c["043"], quot_ref: num(c["013"]), idcc_c: c["017"] || d.idcc, base: s51("010"), brut, hs_h: s51("017", "012"), hs_m: s51("017"),
+          num: num_c, unite: c["011"], quot: num(c["013"]), modal: c["014"], motif: c["021"], classif: c["041"],
+          emploi: c["006"], pcs: c["004"] || "", at: c["043"], quot_ref: num(c["012"]), idcc_c: c["017"] || d.idcc, base: s51("010"), brut, hs_h: s51("017", "012"), hs_m: s51("017"),
           fins: r62.map(x => [date(x["001"] || ""), x["002"]]), sexe,
           anc_j: (() => { const t = r86.filter(x => x["001"] === "07" && (x["002"] || "01") === "01"); const m = t.filter(x => x["005"] && x["005"] === num_c); const u = (m.length ? m : t).map(x => num(x["003"])); return u.length ? Math.max(...u) : null; })()});
       }
