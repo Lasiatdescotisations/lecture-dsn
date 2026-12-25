@@ -71,7 +71,7 @@ function generer({erreurs = []} = {}) {
         out("S21.G00.30.001", nir(soc, k)); out("S21.G00.30.002", "FICTIF"); out("S21.G00.30.004", "Salarie " + s.id); out("S21.G00.30.005", k % 2 ? "02" : "01"); out("S21.G00.30.006", dt(15, 1 + k % 12, s.apprenti ? 2006 : 1970 + k % 30));
         out("S21.G00.40.001", entree ? dt(...entree) : dt(1, 9, 2021)); out("S21.G00.40.002", s.cadre ? "04" : "06"); out("S21.G00.40.004", s.cadre ? "372e" : "543h"); out("S21.G00.40.006", "Emploi fictif");
         out("S21.G00.40.007", s.nature || "01"); out("S21.G00.40.008", s.apprenti ? "65" : "99"); out("S21.G00.40.009", num); if (s.nature === "02") out("S21.G00.40.010", dt(30, 6));
-        out("S21.G00.40.011", "10"); out("S21.G00.40.012", (s.tp || 151.67).toFixed(2)); out("S21.G00.40.013", "151.67"); out("S21.G00.40.014", s.tp ? "20" : "10"); if (s.nature === "02") out("S21.G00.40.021", "02");
+        out("S21.G00.40.011", "10"); out("S21.G00.40.012", "151.67"); out("S21.G00.40.013", (s.tp || 151.67).toFixed(2)); out("S21.G00.40.014", s.tp ? "20" : "10"); if (s.nature === "02") out("S21.G00.40.021", "02");
         out("S21.G00.40.043", soc.at.toFixed(2)); if (s.tp) out("S21.G00.40.084", s.proratise);
         if (sortie && sortie[1] === m) { out("S21.G00.62.001", dt(...sortie)); out("S21.G00.62.002", "059"); }
         out("S21.G00.50.001", dt(J, m)); out("S21.G00.50.002", eur(brut * 0.8));

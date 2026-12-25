@@ -39,6 +39,13 @@ test("toutes les erreurs ensemble : chacune reste visible", () => {
   assert.equal(C.logiciels.length, 2); assert.equal(C.logiciels.reduce((n, l) => n + l.certaines + l.verifier, 0), C.ecarts.length);
 });
 
+test("temps partiel au-dessus du plafond proratisé : 40.013 est la durée du contrat, 40.012 la référence", () => {
+  const s = SOCIETES[0].salaries.find(x => x.id === "A03"), brut = s.brut; let f; s.brut = 3500; try { f = generer(); } finally { s.brut = brut; }
+  const {A, C} = lancer(f), l = A.lignes.find(x => x.modal === "20");
+  assert.deepEqual([l.quot, l.quot_ref], [104, 151.67]);
+  assert.deepEqual(court(C), []); // base plafonnée 4 075 × 104 / 151,67 = 2 794,22 €, juste
+});
+
 test("donnée manquante : non contrôlé, jamais zéro", () => {
   const {C} = lancer(modifier(generer(), FICHIER, t => t.replace(/S21\.G00\.81\.007,'15\.45'\r\n/, "")));
   assert.deepEqual(court(C), []); assert.equal(C.stats.montant.non.get("Taux absent ou à zéro (81.007)"), 1);

@@ -67,7 +67,7 @@ Les doublons, c'est-à-dire les fichiers identiques, sont écartés automatiquem
 |---|---|---|
 | C312 | Cumul des heures supplémentaires par salarié, projection sur 12 mois, dépassement du contingent, chiffrage de la contrepartie en repos | 51.011 = 017 (heures en 51.012, montant en 51.013) |
 | C304 / C305 | CDD : motif, durée de plus de 18 mois, poursuite après la fin prévue, carence entre deux CDD de même motif | 40.007, 40.010, 40.021, 62 |
-| C306 | Temps partiel sous 24 h par semaine (104 h par mois), alternance exclue | 40.011, 40.012, 40.014 |
+| C306 | Temps partiel sous 24 h par semaine (104 h par mois), alternance exclue | 40.011, 40.013, 40.014 |
 | C204 | Salariés mineurs | 30.006 |
 | C317 | Même salarié déclaré par plusieurs sociétés le même mois | 30.001 |
 | C419 | Taux FNAL, CFP et VM déclarés, comparés à l'effectif | Bloc 23 (CTP 236, 332, 971, 959, 900) |

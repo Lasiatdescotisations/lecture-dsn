@@ -1978,7 +1978,7 @@ function controler(A, S, ident, H) {
   function quotite(f) {
     const cs = f.i["40"] || [], c = cs[0];
     if (cs.length !== 1 || (c["014"] !== "20" && !c["084"])) return {q: 1, choix: ""};
-    const q = nb(c["012"]), ref = nb(c["013"]);
+    const q = nb(c["013"]), ref = nb(c["012"]);
     return q > 0 && ref > 0 && q < ref ? {q: q / ref, choix: c["084"] || "", hc: (f.i["51"] || []).some(r => r["011"] === "018")} : {q: 1, choix: ""};
   }
   function ctlPlafond() {
