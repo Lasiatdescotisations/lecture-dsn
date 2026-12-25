@@ -137,6 +137,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
   <nav class="nav" aria-label="Sections">
     <button type="button" data-v="analyse" class="on">Analyse</button>
     <button type="button" data-v="ifc">Fin de carrière<span class="test">en test</span></button>
+    <button type="button" data-v="cotis">Contre-calcul<span class="test">en test</span></button>
     <button type="button" data-v="params">Paramètres<span class="count" id="modCount" hidden>0</span></button>
     <button type="button" data-v="apropos">À propos</button>
   </nav>
@@ -290,6 +291,48 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
     </section>
 </div>
 
+<div id="v-cotis" hidden>
+  <div class="note-test"><b>Module en test.</b> Cette première étape confronte la DSN à elle-même : assiette × taux, lignes individuelles et bordereau Urssaf, plafonnement, taux. Elle ne recalcule pas encore les cotisations avec les règles de l'Urssaf. Chaque écart se vérifie sur pièces.</div>
+  <section class="card" id="cWait">
+    <h2>Données</h2>
+    <p class="msg" id="cWaitMsg" style="margin:0"></p>
+    <div class="bar" style="margin-top:10px"><button type="button" class="btn" id="cToAnalyse">Aller à l'onglet Analyse</button></div>
+  </section>
+  <div class="grid" id="cRes" hidden>
+    <div class="col">
+      <section class="card">
+        <h2>Par contrôle</h2>
+        <div class="scroll"><table class="stack" id="tCc"><thead><tr><th>Contrôle</th><th>Points contrôlés</th><th>Erreurs certaines</th><th>À vérifier</th><th>Non contrôlés</th></tr></thead><tbody></tbody></table></div>
+        <details style="margin-top:10px"><summary class="hint" style="cursor:pointer;min-height:32px;display:flex;align-items:center">Ce qui n'a pas pu être contrôlé</summary><div class="scroll"><table class="stack" id="tCn"><thead><tr><th>Contrôle</th><th>Raison</th><th>Nombre</th></tr></thead><tbody></tbody></table></div></details>
+      </section>
+      <section class="card">
+        <h2>Par logiciel émetteur</h2>
+        <div class="scroll"><table class="stack" id="tCl"><thead><tr><th>Logiciel</th><th>Sociétés</th><th>Déclarations</th><th>Erreurs certaines</th><th>À vérifier</th><th>Sociétés avec écart</th></tr></thead><tbody></tbody></table></div>
+        <p class="hint">Le même écart dans plusieurs sociétés d'un même logiciel oriente vers un défaut de paramétrage.</p>
+      </section>
+    </div>
+    <div class="sticky">
+      <section class="card result">
+        <div class="res-top">
+          <div class="res-lab">Erreurs certaines</div>
+          <div class="res-big" id="cBig">0</div>
+          <div class="res-sub" id="cSub"></div>
+        </div>
+        <div class="sec"><h3>Fichier produit</h3>
+          <div class="bar"><button type="button" class="btn primary" id="dlCotis">Classeur des écarts</button></div>
+          <p class="hint">Généré dans ce navigateur : écarts par salarié, écarts du bordereau, points non contrôlés, règles et sources.</p>
+          <p class="msg" id="cStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+  <section class="card" id="cDet" style="margin-top:14px" hidden>
+    <h2>Écarts<span class="sp"><select id="cNiv" aria-label="Niveau" style="width:auto;font-size:14px;min-height:34px;padding:4px 8px"><option value="">Tous les niveaux</option><option>Erreur certaine</option><option>À vérifier</option></select><input type="text" id="cFilter" aria-label="Filtrer les écarts" placeholder="Filtrer : société, salarié, cotisation…" style="width:240px;font-size:14px;min-height:34px"></span></h2>
+    <div class="scroll"><table class="stack" id="tCe"><thead><tr><th>Société</th><th>Mois</th><th>Salarié</th><th>Niveau</th><th>Cotisation ou base</th><th>Déclaré</th><th>Attendu</th><th>Écart</th><th>Explication</th></tr></thead><tbody></tbody></table></div>
+    <div class="bar" style="margin-top:10px"><button type="button" class="btn sm" id="cPlus" hidden>Afficher plus</button><p class="hint" id="cMore" style="margin:0"></p></div>
+  </section>
+</div>
+
 <div id="v-params" hidden>
   <div class="bar" style="justify-content:space-between;margin-bottom:14px">
     <p class="hint" style="margin:0;max-width:70ch">Les réglages sont gardés dans ce navigateur. Les valeurs par défaut reprennent le droit commun ; un accord collectif peut prévoir autre chose.</p>
@@ -328,6 +371,13 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
       <li>Barème légal, ou conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405, sans leurs clauses particulières. À vérifier sur Légifrance.</li>
       <li>Les mois absents des DSN (primes annuelles, 13e mois hors période) ne sont pas pris en compte.</li>
     </ul>
+    <h3>Contre-calcul des cotisations (en test)</h3>
+    <ul>
+      <li>Première étape : cohérence interne de la DSN. Assiette × taux comparé au montant déclaré, somme des lignes individuelles comparée au bordereau Urssaf, base plafonnée comparée au plafond (au mois ou en régularisation progressive), taux FNAL, CFP et versement mobilité.</li>
+      <li>« Erreur certaine » : la DSN se contredit ou s'écarte d'une règle dont la source est citée. « À vérifier » : une explication légitime reste possible, ou une donnée est estimée.</li>
+      <li>Une donnée absente donne « non contrôlé », jamais zéro. Les régularisations de périodes antérieures sont écartées et comptées.</li>
+      <li>Hors périmètre à ce stade : recalcul de la réduction générale et des cotisations par des règles indépendantes, régime agricole, régimes spéciaux, taux AT et taux contractuels.</li>
+    </ul>
     <h3>Composants</h3>
     <p class="hint">Liens vers les conventions : fiche du Code du travail numérique et identifiants Légifrance issus de l'index SocialGouv kali-data (Apache-2.0).</p>
     <p class="hint" id="licences">Logiciel libre sous licence MIT, fourni sans garantie. Intègre JSZip 3.10.1, ExcelJS 4.4.0, jsPDF 2.5.2 et jsPDF-AutoTable 3.8.4 (licence MIT). Table de mortalité : Insee, Licence Ouverte / Etalab 2.0.</p>
@@ -341,6 +391,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
 <script>/*JSPDF*/</script>
 <script>/*AUTOTABLE*/</script>
 <script>/*IFC*/</script>
+<script>/*COTIS*/</script>
 <script>const KIT_B64="/*KIT*/";</script>
 <script>
 {
@@ -403,8 +454,9 @@ $("pgrid").addEventListener("click", e => { if (e.target.id === "pickKit") $("in
 $("reset").onclick = () => { P = JSON.parse(JSON.stringify(D)); save(); drawTests(); drawParams(); };
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["analyse", "ifc", "params", "apropos"].forEach(v => $("v-" + v).hidden = v !== b.dataset.v);
+  ["analyse", "ifc", "cotis", "params", "apropos"].forEach(v => $("v-" + v).hidden = v !== b.dataset.v);
   if (b.dataset.v === "ifc") ifcRun();
+  if (b.dataset.v === "cotis") cotisRun();
   scrollTo(0, 0);
 });
 let files = [], urls = [], DL = null;
@@ -466,7 +518,7 @@ $("go").onclick = async () => {
     $("dlKit").hidden = !kit;
     if (kit) { const kBuf = await DSN.remplirKit(JSZip, DOMParser, XMLSerializer, kit, A, S, R, code), u1 = URL.createObjectURL(new Blob([kBuf], {type})); urls.push(u1);
       Object.assign($("dlKit"), {href: u1, download: `Kit_${safe(code)}_prerempli.xlsx`, blob: new Blob([kBuf], {type})}); }
-    render(A, S, R, Y); prog(null); LAST = {A, code}; ifcRun();
+    render(A, S, R, Y); prog(null); LAST = {A, S, code}; COT = null; ifcRun(); if (!$("v-cotis").hidden) cotisRun();
     ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false); $("resPostes").hidden = !P.tests.postes; $("resRH").hidden = !R.RH;
     status(`Terminé : ${Y.decls} déclarations, ${Y.societes} sociétés, ${Y.periode}.`);
   } catch (err) { prog(null); status("Erreur : " + err.message, true); console.error(err); }
@@ -584,6 +636,41 @@ $("dlPdf").onclick = () => { if (!ifcE) return; try { const code = $("code").val
   telecharger(IFC.pdf(window.jspdf.jsPDF, ifcE, ifcS, code, $("hAuteur").value.trim()), "application/pdf", `IFC_${safe(code)}.pdf`); } catch (err) { $("ifcStatus").textContent = "Erreur PDF : " + err.message; $("ifcStatus").className = "msg err"; console.error(err); } };
 $("dlIfcX").onclick = async () => { if (!ifcE) return; const code = $("code").value.trim() || "CLIENT-001";
   telecharger(await IFC.ecrireExcel(ExcelJS, ifcE, ifcS, code), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", `IFC_${safe(code)}.xlsx`); };
+
+/* ---------- Contre-calcul des cotisations ---------- */
+let COT = null, cShown = 40;
+$("cToAnalyse").onclick = () => document.querySelector('.nav button[data-v="analyse"]').click();
+function cotisRun() {
+  const has = !!LAST; $("cWait").hidden = has; $("cRes").hidden = $("cDet").hidden = !has; $("cWaitMsg").className = "msg";
+  $("cWaitMsg").textContent = files.length ? "Les DSN sont déposées : lancez l'analyse dans l'onglet Analyse, le contre-calcul part de là." : "Déposez d'abord les DSN dans l'onglet Analyse et lancez l'analyse.";
+  if (!has || COT) return;
+  try { COT = COTIS.controler(LAST.A, LAST.S, DSN.ident); }
+  catch (err) { console.error(err); $("cWait").hidden = false; $("cRes").hidden = $("cDet").hidden = true; $("cWaitMsg").textContent = "Erreur : " + err.message; $("cWaitMsg").className = "msg err"; return; }
+  const C = COT, nbf = v => v.toLocaleString("fr-FR"), somme = m => [...m.values()].reduce((a, b) => a + b, 0), nv = (k, n) => C.ecarts.filter(e => e.controle === k && e.niveau === n).length;
+  const bad = (n, c) => n ? `<span class="badge ${c}">${nbf(n)}</span>` : "0";
+  $("cBig").textContent = nbf(C.certaines); $("cStatus").textContent = "";
+  $("cSub").textContent = `${nbf(C.verifier)} point(s) à vérifier · ${nbf(C.salaries)} salariés · ${nbf(C.declarations)} déclarations`;
+  $("tCc").tBodies[0].innerHTML = Object.entries(COTIS.CONTROLES).map(([k, l]) => `<tr><td><b>${esc(l)}</b></td><td class="n">${nbf(C.stats[k].testes)}</td><td class="n">${bad(nv(k, "Erreur certaine"), "ko")}</td><td class="n">${bad(nv(k, "À vérifier"), "w")}</td><td class="n">${nbf(somme(C.stats[k].non))}</td></tr>`).join("");
+  const N = Object.entries(COTIS.CONTROLES).flatMap(([k, l]) => [...C.stats[k].non].map(([t, n]) => [l, t, n]));
+  if (C.regul.bases) N.push(["Tous", `Bases de périodes antérieures (régularisations), ${C.regul.salaries} salarié(s)`, C.regul.bases]);
+  C.ecartees.forEach(([p, t]) => N.push(["Fichier écarté", p + " : " + t, 1]));
+  $("tCn").tBodies[0].innerHTML = N.length ? N.map(([a, b, n]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="n">${nbf(n)}</td></tr>`).join("") : '<tr><td colspan="3">Tout a pu être contrôlé.</td></tr>';
+  $("tCl").tBodies[0].innerHTML = C.logiciels.map(l => `<tr><td><b>${esc(l.nom)}</b><br><span class="hint">${esc(l.editeur)}</span></td><td class="n">${l.societes}</td><td class="n">${l.declarations}</td><td class="n">${bad(l.certaines, "ko")}</td><td class="n">${bad(l.verifier, "w")}</td><td class="n">${l.touchees}</td></tr>`).join("");
+  cShown = 40; drawCotis();
+}
+function drawCotis() {
+  if (!COT) return;
+  const q = $("cFilter").value.trim().toLowerCase(), n = $("cNiv").value, v = (e, x) => e.unite === "%" ? fr(x) + " %" : eur(x) + " €";
+  const L = COT.ecarts.filter(e => (!n || e.niveau === n) && (!q || [e.soc, COTIS.mtxt(e.mois), e.sal || "bordereau", e.code, e.libelle, e.detail, e.logiciel, COTIS.CONTROLES[e.controle]].join(" ").toLowerCase().includes(q)));
+  $("tCe").tBodies[0].innerHTML = L.length ? L.slice(0, cShown).map(e => `<tr><td><b>${esc(e.soc)}</b></td><td>${COTIS.mtxt(e.mois)}</td><td>${esc(e.sal || "Bordereau")}</td><td><span class="badge ${e.niveau === "Erreur certaine" ? "ko" : "w"}">${esc(e.niveau)}</span></td><td>${esc(e.libelle)}<br><span class="hint">${esc(e.code)} · ${esc(COTIS.CONTROLES[e.controle])}</span></td><td class="n">${v(e, e.declare)}</td><td class="n">${v(e, e.attendu)}</td><td class="n">${e.ecart > 0 ? "+" : ""}${v(e, e.ecart)}</td><td>${esc(e.detail)}</td></tr>`).join("") : '<tr><td colspan="9">Aucun écart.</td></tr>';
+  $("cPlus").hidden = L.length <= cShown; $("cMore").textContent = L.length > cShown ? `${cShown} écarts affichés sur ${L.length}. Tous figurent dans le classeur.` : `${L.length} écart(s).`;
+}
+["cFilter", "cNiv"].forEach(i => $(i).addEventListener("input", () => { cShown = 40; drawCotis(); }));
+$("cPlus").onclick = () => { cShown += 80; drawCotis(); };
+$("dlCotis").onclick = async () => { if (!COT) return; const code = $("code").value.trim() || "CLIENT-001";
+  try { const buf = await COTIS.ecrireExcel(ExcelJS, COT, code), type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nom = `Contre_calcul_${safe(code)}.xlsx`;
+    if (DL) offrir(new Blob([buf], {type}), nom, t => { $("cStatus").textContent = t; }); else telecharger(buf, type, nom);
+  } catch (err) { $("cStatus").textContent = "Erreur : " + err.message; console.error(err); } };
 drawHyp();
 drawTests(); drawParams();
 }

@@ -43,9 +43,35 @@ L'onglet « Fin de carrière » évalue l'engagement d'indemnités de départ à
 - Barème légal, ou barème conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405. Ces barèmes sont repris de résumés publics, sans les clauses particulières : vérifiez-les sur Légifrance.
 - Sorties : détail par salarié, total par société et par catégorie, sensibilité au taux et à la progression des salaires, rapport PDF et classeur Excel générés dans le navigateur.
 
+## Contre-calcul des cotisations (module en test)
+
+L'onglet « Contre-calcul » confronte la DSN à elle-même, salarié par salarié, puis regroupe les écarts par logiciel émetteur. Le recalcul indépendant avec modele-social (Urssaf) viendra dans un second temps.
+
+| Contrôle | Ce qui est comparé | Rubriques |
+|---|---|---|
+| Assiette × taux | Montant déclaré et assiette × taux, pour chaque cotisation qui porte les trois données | 81.003, .004, .007 |
+| Bordereau | Somme des lignes individuelles et lignes du bordereau : bases 02 et 03, réduction générale, versement mobilité par commune, FNAL, chômage, AGS, CFP, dialogue social, taxe d'apprentissage, CSG | 22, 23, 78, 81 |
+| Plafonnement | Base plafonnée et plafond réduit aux jours d'emploi, au mois ou en régularisation progressive ; temps partiel selon le choix déclaré | 78 (02, 03), 53 (unité 40), 40.012, .013, .084 |
+| Taux | FNAL et CFP comparés aux taux légaux, au bordereau et à l'effectif ; versement mobilité comparé au taux du CTP 900 | 81.007, 23.003 |
+
+- Deux niveaux : « erreur certaine » et « à vérifier ». Une donnée absente donne « non contrôlé », jamais zéro.
+- Les cotisations Agirc-Arrco, la prévoyance, les réductions et les exonérations sont hors du contrôle assiette × taux : la norme n'y demande pas de taux, et des logiciels y écrivent 0.00.
+- Les régularisations de périodes antérieures et les déclarations remplacées sont écartées et comptées. Un fichier qui contient plusieurs déclarations est écarté de ce module.
+- Plafonds intégrés : 2024 à 2027 (4 075 € par mois en 2027).
+
+### Tests et DSN fictives
+
+```
+node outils/generer_dsn_fictives.js DOSSIER                  # 3 sociétés, 3 mois, 10 erreurs injectées
+node outils/generer_dsn_fictives.js DOSSIER --sans-erreurs
+node --test tests/*.test.js
+```
+
+Le générateur ne contient que des données inventées. Ses fichiers ne sont pas des DSN déposables, et le montant de réduction générale y est une valeur de remplissage.
+
 ## Variante en ligne de commande
 
-`dsn_audit.py` réalise les mêmes contrôles d'audit en Python (sans le bloc Indicateurs RH ni le module IFC) : `pip install openpyxl`, puis `python dsn_audit.py DOSSIER_DSN --kit Kit_audit_social_v2.xlsx --code CLIENT-001`. Le mode d'emploi complet est dans [Mode_emploi_outil_DSN.md](Mode_emploi_outil_DSN.md).
+`dsn_audit.py` réalise les mêmes contrôles d'audit en Python (sans le bloc Indicateurs RH ni les modules IFC et Contre-calcul) : `pip install openpyxl`, puis `python dsn_audit.py DOSSIER_DSN --kit Kit_audit_social_v2.xlsx --code CLIENT-001`. Le mode d'emploi complet est dans [Mode_emploi_outil_DSN.md](Mode_emploi_outil_DSN.md).
 
 ## Confidentialité
 
@@ -66,7 +92,7 @@ python build.py            # sans kit
 python build.py --kit mon_kit.xlsx
 ```
 
-Les moteurs (`src/lecture_dsn_core.js`, `src/lecture_dsn_ifc.js`) fonctionnent aussi sous Node.js pour les tests.
+Les moteurs (`src/lecture_dsn_core.js`, `src/lecture_dsn_ifc.js`, `src/lecture_dsn_cotis.js`) fonctionnent aussi sous Node.js pour les tests.
 
 ## Composants tiers
 

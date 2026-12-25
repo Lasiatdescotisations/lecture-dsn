@@ -10,5 +10,6 @@ h = h.replace("/*JSZIP*/", js("node_modules/jszip/dist/jszip.min.js"), 1).replac
 h = h.replace("/*CORE*/", js("src/lecture_dsn_core.js"), 1)
 h = h.replace("/*JSPDF*/", js("node_modules/jspdf/dist/jspdf.umd.min.js"), 1).replace("/*AUTOTABLE*/", js("node_modules/jspdf-autotable/dist/jspdf.plugin.autotable.min.js"), 1)
 h = h.replace("/*IFC*/", js("src/lecture_dsn_ifc.js"), 1)
+h = h.replace("/*COTIS*/", js("src/lecture_dsn_cotis.js"), 1)
 h = h.replace("/*KIT*/", base64.b64encode(open(a.kit, "rb").read()).decode() if a.kit else "", 1)
 open(a.sortie, "w", encoding="utf-8").write(h); print("Écrit :", a.sortie)
