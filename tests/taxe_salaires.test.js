@@ -63,3 +63,47 @@ test("classeur et PDF produits", async () => {
   assert.deepEqual(wb.worksheets.map(w => w.name), ["2502-SD", "Paramètres", "Salariés", "Détail mensuel", "Contrôles et sources"]);
   assert.equal(Buffer.from(TS.pdf(jsPDF, C, "TEST")).subarray(0, 4).toString(), "%PDF");
 });
+
+/* ---------- relevés 2501 : mois et trimestre ---------- */
+const perio = (o, periode, P) => lancer(o, {periode, ...P}), proche = (a, b, t = 0.1) => assert.ok(Math.abs(a - b) <= t, `${a} au lieu de ${b}`);
+const un = (brut, x = {}) => [{id: "T01", brut, ...x}], SEUILS20 = {s1: 8004, s2: 15981};
+test("mois seul : seuils au douzième, exemple de la doctrine (1 000 € par mois, seuils 2020)", () => {
+  const C = perio({mois: [5], salaries: un(1000)}, "M5", SEUILS20), s = sal(C, "T01");
+  assert.deepEqual([C.b.m1, C.b.m2], [667, 1332]); proche(s.taxe, 56.65, 0.02); assert.ok(!C.alertes.some(a => a.niveau === "bloquant"));
+});
+test("trimestre : somme des trois mois ; mois manquant signalé", () => {
+  const C = perio({mois: [4, 5, 6]}, "T2"), M = [4, 5, 6].map(m => perio({mois: [4, 5, 6]}, "M" + m));
+  for (const k of ["A", "A1", "A2", "B"]) proche(C.bases[k], M.reduce((n, x) => n + x.bases[k], 0), 0.05);
+  assert.ok(perio({mois: [4, 6]}, "T2").alertes.some(a => a.niveau === "bloquant" && /05\/2026/.test(a.texte)));
+});
+test("calcul cumulé : la somme des douze mois redonne l'année ; janvier obligatoire", () => {
+  const an = lancer(), S = {A: 0, A1: 0, A2: 0, B: 0};
+  for (let m = 1; m <= 12; m++) { const C = perio({}, "M" + m, {methode: "cumul"}); for (const k in S) S[k] += C.bases[k]; }
+  for (const k in S) proche(S[k], an.bases[k], 1);
+  assert.ok(perio({mois: [4, 5]}, "M5", {methode: "cumul"}).alertes.some(a => a.niveau === "bloquant" && /janvier/.test(a.texte)));
+});
+test("abattement : premiers euros de l'année, exemple de la doctrine (8 000 € par mois, 21 044 €)", () => {
+  // salaire unique calibré pour une taxe proche de 8 000 € par mois
+  const [m1, m2] = [769, 1535], brut = (7999.3 - (m2 - m1) * 0.0425 + m2 * 0.0935) / 0.136, P = {abattement: true, abattementMax: 21044}, o = {salaries: un(brut)};
+  const t = perio(o, "M1", P).F.I, mars = 3 * t - 21044; proche(t, 8000, 1); // l'arrondi de chaque ligne laisse 1 € d'écart avec 8 000 €
+  assert.deepEqual([1, 2, 3, 4].map(m => perio(o, "M" + m, P).F.X3), [0, 0, mars, t]); proche(perio(o, "T1", P).F.X3, mars, 2);
+  assert.ok(perio({...o, mois: [3]}, "M3", P).alertes.some(a => a.niveau === "bloquant" && /Abattement/.test(a.texte)));
+  const C = perio({...o, mois: [3]}, "M3", {...P, abattementUtilise: 16000}); assert.equal(C.F.X3, t - 5044); assert.ok(!C.alertes.some(a => a.niveau === "bloquant"));
+});
+test("décote facultative sur le versement, excédent reporté, exclusion et ajustement", () => {
+  const o = {mois: [1, 2, 3], salaries: un(350 / 0.0425 / 3)}, P = {s1: 90000, s2: 180000}; // sans taux majoré : taxe trimestrielle de 350 €
+  assert.equal(perio(o, "T1", P).F.X1, 350); assert.equal(perio(o, "T1", {...P, decotePeriode: true}).F.X1, 230);
+  assert.equal(perio(o, "T1", {...P, excedent: 100}).F.X3, 250); assert.equal(perio(o, "T1", {...P, excedent: 900}).F.X3, 0);
+  const c = perio(o, "T1", P), n = sal(c, "T01").nir; assert.equal(perio(o, "T1", {...P, exclus: {[n]: true}}).F.I, 0);
+  proche(perio(o, "T1", {...P, ajust: {[n + "|A"]: -500}}).bases.A, c.bases.A - 500, 0.01);
+});
+test("paie décalée et période proposée", () => {
+  const C = perio({decalage: true, mois: [3]}, "M4"); assert.ok(C.F.I > 0); assert.ok(perio({decalage: true, mois: [3]}, "M3").alertes.some(a => a.niveau === "bloquant"));
+  assert.deepEqual([[1,2,3,4,5,6,7,8,9,10,11,12], [4,5,6], [5], [2,3,4], [1,2]].map(TS.periodeDefaut), ["an", "T2", "M5", "M4", "M2"]);
+});
+test("classeur et PDF d'une période", async () => {
+  const ExcelJS = require("exceljs"), {jsPDF} = require("jspdf"); require("jspdf-autotable").applyPlugin?.(jsPDF);
+  const C = perio({}, "T2", {methode: "cumul"}), wb = new ExcelJS.Workbook(); await wb.xlsx.load(await TS.ecrireExcel(ExcelJS, C, "TEST"));
+  assert.deepEqual(wb.worksheets.map(w => w.name), ["2501-SD", "Paramètres", "Salariés", "Mois par salarié", "Détail mensuel", "Contrôles et sources"]);
+  assert.equal(Buffer.from(TS.pdf(jsPDF, C, "TEST")).subarray(0, 4).toString(), "%PDF");
+});

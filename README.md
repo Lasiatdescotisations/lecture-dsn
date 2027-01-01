@@ -73,6 +73,7 @@ Le générateur ne contient que des données inventées. Ses fichiers ne sont pa
 
 L'onglet « Taxe sur les salaires » recalcule la taxe à partir des DSN dont la paie est versée dans l'année civile, puis prépare les lignes du formulaire 2502-SD.
 
+- Périodes : année (2502-SD), trimestre ou mois (relevé 2501-SD), avec les seules DSN déposées. Taux majorés mois par mois, ou en cumul depuis janvier.
 - Base : base CSG de chaque salarié (bloc 78, code 04), plus la réduction de 1,75 % réintégrée dans la limite de 4 plafonds. Comparaison avec la base déclarée (bloc 79, code 91) et la déclaration annuelle (bloc 44, codes 009, 010, 015, 016).
 - Réglages : rapport d'assujettissement saisi ou calculé sur les recettes, abattement de l'article 1679 A, apprentis, acomptes, seuils.
 - Une coche par salarié pour l'exclure, et un ajustement de sa base. Ces choix ne sont pas enregistrés.
