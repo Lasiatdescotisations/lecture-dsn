@@ -138,6 +138,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
     <button type="button" data-v="analyse" class="on">Analyse</button>
     <button type="button" data-v="ifc">Fin de carrière<span class="test">en test</span></button>
     <button type="button" data-v="cotis">Contre-calcul<span class="test">en test</span></button>
+    <button type="button" data-v="ts">Taxe sur les salaires<span class="test">en test</span></button>
     <button type="button" data-v="params">Paramètres<span class="count" id="modCount" hidden>0</span></button>
     <button type="button" data-v="apropos">À propos</button>
   </nav>
@@ -333,6 +334,79 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
   </section>
 </div>
 
+<div id="v-ts" hidden>
+  <div class="note-test"><b>Module en test.</b> L'onglet recalcule la taxe sur les salaires à partir des DSN de l'année, puis prépare les lignes de la déclaration 2502-SD. Chaque montant se vérifie avant dépôt.</div>
+  <section class="card" id="sWait">
+    <h2>Données</h2>
+    <p class="msg" id="sWaitMsg" style="margin:0"></p>
+    <div class="bar" style="margin-top:10px"><button type="button" class="btn" id="sToAnalyse">Aller à l'onglet Analyse</button></div>
+  </section>
+  <div class="grid" id="sRes" hidden>
+    <div class="col">
+      <section class="card" id="sForm">
+        <h2>Société et année</h2>
+        <div class="row">
+          <label class="f"><span>Société</span><select id="sSoc"></select></label>
+          <label class="f"><span>Année de paiement des salaires</span><select id="sAn"></select></label>
+        </div>
+        <h2 style="margin-top:18px">Rapport d'assujettissement</h2>
+        <div class="row">
+          <label class="f"><span>Situation au regard de la TVA</span><select id="sMode" data-k="mode"><option value="total">Aucune recette soumise à la TVA (100 %)</option><option value="rapport">Je saisis le rapport</option><option value="ca">Je saisis les recettes</option></select></label>
+          <label class="f" data-mode="rapport"><span>Rapport d'assujettissement</span><span class="unit"><input type="number" step="0.01" min="0" max="100" data-k="rapport"><em>%</em></span></label>
+          <label class="f" data-mode="ca"><span>Recettes sans droit à déduction de la TVA</span><span class="unit"><input type="number" step="1" min="0" data-k="caExo"><em>€</em></span></label>
+          <label class="f" data-mode="ca"><span>Recettes totales</span><span class="unit"><input type="number" step="1" min="0" data-k="caTotal"><em>€</em></span></label>
+        </div>
+        <p class="hint" id="sRap"></p>
+        <p class="hint">Recettes de l'année précédant celle du paiement des salaires, pour toute la société (secteur unique).</p>
+        <h2 style="margin-top:18px">Autres réglages</h2>
+        <div class="row">
+          <label class="f"><span>Abattement des associations (art. 1679 A)</span><select data-k="abattement"><option value="">Non applicable</option><option value="1">Applicable</option></select></label>
+          <label class="f"><span>Apprentis</span><select data-k="apprentis"><option value="auto">Selon l'effectif lu (seuil de 10)</option><option value="exo">Exonérés</option><option value="soumis">Brut moins 11 % du SMIC</option></select></label>
+          <label class="f"><span>Acomptes versés (ligne 18)</span><span class="unit"><input type="number" step="1" min="0" data-k="acomptes"><em>€</em></span></label>
+          <label class="f"><span>Base par salarié</span><select data-k="source"><option value="csg">Reconstituée depuis la base CSG</option><option value="91">Déclarée en DSN (code 91), si présente</option></select></label>
+        </div>
+        <details style="margin-top:10px"><summary class="hint" style="cursor:pointer;min-height:32px;display:flex;align-items:center">Barème et déclaration rectificative</summary>
+          <div class="row">
+            <label class="f"><span>Seuil du 1er taux majoré</span><span class="unit"><input type="number" step="1" min="0" data-k="s1"><em>€</em></span></label>
+            <label class="f"><span>Seuil du 2e taux majoré</span><span class="unit"><input type="number" step="1" min="0" data-k="s2"><em>€</em></span></label>
+            <label class="f"><span>Montant de l'abattement</span><span class="unit"><input type="number" step="1" min="0" data-k="abattementMax"><em>€</em></span></label>
+            <label class="f"><span>Solde déjà versé (ligne 26)</span><span class="unit"><input type="number" step="1" min="0" data-k="soldeVerse"><em>€</em></span></label>
+            <label class="f"><span>Remboursement déjà demandé (ligne 27)</span><span class="unit"><input type="number" step="1" min="0" data-k="rembDemande"><em>€</em></span></label>
+          </div>
+          <p class="hint">Une case vide reprend le barème légal de l'année.</p>
+        </details>
+      </section>
+      <section class="card">
+        <h2>Points à vérifier</h2>
+        <div class="scroll"><table class="stack" id="tSa"><thead><tr><th>Niveau</th><th>Constat</th></tr></thead><tbody></tbody></table></div>
+      </section>
+    </div>
+    <div class="sticky">
+      <section class="card result">
+        <div class="res-top">
+          <div class="res-lab" id="sLab">Taxe nette (ligne 17)</div>
+          <div class="res-big" id="sBig">0</div>
+          <div class="res-sub" id="sSub"></div>
+        </div>
+        <div class="sec"><h3>Lignes du 2502-SD</h3>
+          <div class="scroll"><table id="tSl"><thead><tr><th>Ligne</th><th>Libellé</th><th class="n">Montant</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="sec"><h3>Fichiers produits</h3>
+          <div class="bar"><button type="button" class="btn primary" id="dlTsX">Classeur de calcul</button><button type="button" class="btn" id="dlTsP">PDF des lignes 2502-SD</button></div>
+          <p class="hint">Le classeur garde ses formules : inclure ou exclure un salarié y recalcule tout. Le PDF reprend les lignes du formulaire, sans remplacer l'imprimé officiel.</p>
+          <p class="msg" id="sStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+  <section class="card" id="sDet" style="margin-top:14px" hidden>
+    <h2>Salariés<span class="sp"><button type="button" class="btn sm" id="sAll">Tout inclure</button><input type="text" id="sFilter" aria-label="Filtrer les salariés" placeholder="Filtrer : salarié, matricule, emploi…" style="width:240px;font-size:14px;min-height:34px"></span></h2>
+    <p class="hint" style="margin-bottom:8px">Cochez « Exclure » pour retirer un salarié du calcul. L'ajustement, positif ou négatif, corrige sa base annuelle. Ces choix valent jusqu'à la fermeture de la page.</p>
+    <div class="scroll"><table class="stack" id="tSs"><thead><tr><th>Exclure</th><th>Salarié</th><th>Brut</th><th>Base de la taxe</th><th>Ajustement</th><th>1er taux majoré</th><th>2e taux majoré</th><th>Taxe avant rapport</th><th>Écart avec la DSN</th><th>Remarques</th></tr></thead><tbody></tbody></table></div>
+    <div class="bar" style="margin-top:10px"><button type="button" class="btn sm" id="sPlus" hidden>Afficher plus</button><p class="hint" id="sMore" style="margin:0"></p></div>
+  </section>
+</div>
+
 <div id="v-params" hidden>
   <div class="bar" style="justify-content:space-between;margin-bottom:14px">
     <p class="hint" style="margin:0;max-width:70ch">Les réglages sont gardés dans ce navigateur. Les valeurs par défaut reprennent le droit commun ; un accord collectif peut prévoir autre chose.</p>
@@ -378,6 +452,13 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
       <li>Une donnée absente donne « non contrôlé », jamais zéro. Les régularisations de périodes antérieures sont écartées et comptées.</li>
       <li>Hors périmètre à ce stade : recalcul de la réduction générale et des cotisations par des règles indépendantes, régime agricole, régimes spéciaux, taux AT et taux contractuels.</li>
     </ul>
+    <h3>Taxe sur les salaires (en test)</h3>
+    <ul>
+      <li>Base : base CSG de chaque salarié (bloc 78, code 04), à laquelle l'outil rajoute la réduction de 1,75 % pour frais professionnels, dans la limite de 4 plafonds. L'année retenue est celle du paiement.</li>
+      <li>Liquidation selon les lignes du formulaire 2502-SD : taux majorés, rapport d'assujettissement, franchise, décote, abattement des associations, acomptes.</li>
+      <li>Hors périmètre : plusieurs secteurs d'activité distincts, et exonérations propres à certains employeurs ou salariés, à traiter par la coche d'exclusion ou l'ajustement.</li>
+      <li>La base des salariés avec déduction forfaitaire spécifique peut être légèrement sous-estimée : le brut déclaré est déjà réduit de cette déduction.</li>
+    </ul>
     <h3>Composants</h3>
     <p class="hint">Liens vers les conventions : fiche du Code du travail numérique et identifiants Légifrance issus de l'index SocialGouv kali-data (Apache-2.0).</p>
     <p class="hint" id="licences">Logiciel libre sous licence MIT, fourni sans garantie. Intègre JSZip 3.10.1, ExcelJS 4.4.0, jsPDF 2.5.2 et jsPDF-AutoTable 3.8.4 (licence MIT). Table de mortalité : Insee, Licence Ouverte / Etalab 2.0.</p>
@@ -392,6 +473,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
 <script>/*AUTOTABLE*/</script>
 <script>/*IFC*/</script>
 <script>/*COTIS*/</script>
+<script>/*TS*/</script>
 <script>const KIT_B64="/*KIT*/";</script>
 <script>
 {
@@ -454,9 +536,10 @@ $("pgrid").addEventListener("click", e => { if (e.target.id === "pickKit") $("in
 $("reset").onclick = () => { P = JSON.parse(JSON.stringify(D)); save(); drawTests(); drawParams(); };
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["analyse", "ifc", "cotis", "params", "apropos"].forEach(v => $("v-" + v).hidden = v !== b.dataset.v);
+  ["analyse", "ifc", "cotis", "ts", "params", "apropos"].forEach(v => $("v-" + v).hidden = v !== b.dataset.v);
   if (b.dataset.v === "ifc") ifcRun();
   if (b.dataset.v === "cotis") cotisRun();
+  if (b.dataset.v === "ts") tsRun();
   scrollTo(0, 0);
 });
 let files = [], urls = [], DL = null;
@@ -518,7 +601,7 @@ $("go").onclick = async () => {
     $("dlKit").hidden = !kit;
     if (kit) { const kBuf = await DSN.remplirKit(JSZip, DOMParser, XMLSerializer, kit, A, S, R, code), u1 = URL.createObjectURL(new Blob([kBuf], {type})); urls.push(u1);
       Object.assign($("dlKit"), {href: u1, download: `Kit_${safe(code)}_prerempli.xlsx`, blob: new Blob([kBuf], {type})}); }
-    render(A, S, R, Y); prog(null); LAST = {A, S, code}; COT = null; ifcRun(); if (!$("v-cotis").hidden) cotisRun();
+    render(A, S, R, Y); prog(null); LAST = {A, S, code}; COT = null; ifcRun(); if (!$("v-cotis").hidden) cotisRun(); TSP = null; if (!$("v-ts").hidden) tsRun();
     ["out", "resTests", "resSoc"].forEach(i => $(i).hidden = false); $("resPostes").hidden = !P.tests.postes; $("resRH").hidden = !R.RH;
     status(`Terminé : ${Y.decls} déclarations, ${Y.societes} sociétés, ${Y.periode}.`);
   } catch (err) { prog(null); status("Erreur : " + err.message, true); console.error(err); }
@@ -671,6 +754,66 @@ $("dlCotis").onclick = async () => { if (!COT) return; const code = $("code").va
   try { const buf = await COTIS.ecrireExcel(ExcelJS, COT, code), type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nom = `Contre_calcul_${safe(code)}.xlsx`;
     if (DL) offrir(new Blob([buf], {type}), nom, t => { $("cStatus").textContent = t; }); else telecharger(buf, type, nom);
   } catch (err) { $("cStatus").textContent = "Erreur : " + err.message; console.error(err); } };
+
+/* ---------- Taxe sur les salaires ---------- */
+const TKEY = "lecture-dsn-ts-v1"; // réglages par société ; les coches et ajustements par salarié ne sont jamais enregistrés
+let TSP = null, TSC = null, tsR = {}, tsSoc = "", tsAn = 0, sShown = 60;
+const tsSal = {}; // coches et ajustements, par société et année, en mémoire seulement
+try { tsR = JSON.parse(localStorage.getItem(TKEY) || "{}") || {}; } catch (e) {}
+const tsCle = () => tsSoc + "|" + tsAn, tsReg = () => tsR[tsCle()] || (tsR[tsCle()] = {}), tsCh = () => tsSal[tsCle()] || (tsSal[tsCle()] = {exclus: {}, ajust: {}});
+const tsNum = t => { const v = parseFloat(String(t).replace(",", ".")); return isFinite(v) ? v : null; };
+$("sToAnalyse").onclick = () => document.querySelector('.nav button[data-v="analyse"]').click();
+function tsRun() {
+  const has = !!LAST; $("sWait").hidden = has; $("sRes").hidden = $("sDet").hidden = !has; $("sWaitMsg").className = "msg";
+  $("sWaitMsg").textContent = files.length ? "Les DSN sont déposées : lancez l'analyse dans l'onglet Analyse, le calcul part de là." : "Déposez d'abord les 12 DSN de l'année dans l'onglet Analyse et lancez l'analyse.";
+  if (!has) return;
+  if (!TSP) { TSP = TS.perimetre(LAST.A, COTIS.retenir);
+    if (!TSP.societes.length) { $("sWait").hidden = false; $("sRes").hidden = $("sDet").hidden = true; $("sWaitMsg").textContent = "Aucune DSN mensuelle exploitable pour ce calcul."; $("sWaitMsg").className = "msg err"; TSP = null; return; }
+    $("sSoc").innerHTML = TSP.societes.map(s => `<option value="${esc(s.siren)}">${esc(s.soc)}${s.soc === s.siren ? "" : " · " + esc(s.siren)}</option>`).join("");
+    if (!TSP.societes.some(s => s.siren === tsSoc)) tsSoc = TSP.societes[0].siren; tsAn = 0; }
+  $("sSoc").value = tsSoc; const S = TSP.societes.find(s => s.siren === tsSoc);
+  if (!S.annees.some(a => a.annee === tsAn)) tsAn = S.defaut;
+  $("sAn").innerHTML = S.annees.map(a => `<option value="${a.annee}">${a.annee} (${a.mois} mois payé${a.mois > 1 ? "s" : ""})</option>`).join(""); $("sAn").value = tsAn;
+  const base = TS.BAREMES[tsAn] || TS.BAREMES[TS.DERNIER], ph = {s1: base.s1, s2: base.s2, abattementMax: base.abattement}, P = Object.assign({}, TS.DEFAUT, tsReg());
+  $("sForm").querySelectorAll("[data-k]").forEach(el => { const k = el.dataset.k, v = P[k]; el.value = k === "abattement" ? (v ? "1" : "") : v ?? ""; if (ph[k]) el.placeholder = ph[k]; });
+  $("sForm").querySelectorAll("[data-mode]").forEach(el => el.hidden = el.dataset.mode !== P.mode);
+  tsCalc();
+}
+function tsCalc() {
+  try { TSC = TS.calculer(LAST.A, DSN.ident, COTIS.retenir, tsSoc, tsAn, Object.assign({}, tsReg(), tsCh())); }
+  catch (err) { console.error(err); TSC = null; $("sStatus").textContent = "Erreur : " + err.message; $("sStatus").className = "msg err"; return; }
+  const C = TSC, F = C.F, bloque = C.alertes.some(a => a.niveau === "bloquant"), nul = C.rapport.H === null;
+  $("sStatus").textContent = ""; $("sStatus").className = "msg"; $("sRap").textContent = C.rapport.detail + ".";
+  $("sLab").textContent = bloque ? "Taxe nette, calcul incomplet" : "Taxe nette (ligne 17)"; $("sBig").textContent = nul ? "À compléter" : eur0(F.M);
+  $("sSub").textContent = nul ? "" : `${F.Q ? "Excédent " + eur0(F.Q) : "Solde à acquitter " + eur0(F.P)} · ${C.salaries.length - C.exclus} salarié(s) retenu(s), ${C.exclus} exclu(s)` + (C.dispense && !bloque ? " · déclaration annuelle non exigée" : "");
+  $("tSl").tBodies[0].innerHTML = TS.LIGNES.map(([n, c, l]) => { const g = ["G", "I", "M", "P", "Q"].includes(c), v = nul && "HIJKLMPQ".includes(c) && c.length === 1 ? "" : c === "H" ? F.H + " %" : eur0(F[c]); return `<tr><td>${n}&nbsp;${c}</td><td>${g ? `<b>${esc(l)}</b>` : esc(l)}</td><td class="n" style="white-space:nowrap">${g ? `<b>${v}</b>` : v}</td></tr>`; }).join("");
+  const bl = {bloquant: ["ko", "Bloquant"], "vérifier": ["w", "À vérifier"], info: ["ok", "Information"]};
+  $("tSa").tBodies[0].innerHTML = C.alertes.length ? C.alertes.map(a => `<tr><td><span class="badge ${bl[a.niveau][0]}">${bl[a.niveau][1]}</span></td><td>${esc(a.texte)}</td></tr>`).join("") : '<tr><td colspan="2">Rien à signaler.</td></tr>';
+  ["dlTsX", "dlTsP"].forEach(i => $(i).disabled = nul);
+  tsDraw();
+}
+function tsDraw() {
+  if (!TSC) return;
+  const q = $("sFilter").value.trim().toLowerCase(), L = TSC.salaries.filter(s => !q || [s.sal, s.matricule, s.emploi, s.remarques.join(" ")].join(" ").toLowerCase().includes(q));
+  $("tSs").tBodies[0].innerHTML = L.length ? L.slice(0, sShown).map(s => `<tr${s.exclu ? ' style="opacity:.6"' : ""}><td><label style="display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;cursor:pointer"><input type="checkbox" data-x="${s.n}" ${s.exclu ? "checked" : ""} aria-label="Exclure ${esc(s.sal)}" style="width:18px;height:18px;accent-color:var(--accent)"></label></td><td><b>${esc(s.sal)}</b><br><span class="hint">${esc([s.matricule, s.emploi, s.zone === "A" ? "" : TS.ZONES[s.zone]].filter(Boolean).join(" · "))}</span></td><td class="n">${eur(s.brut)}</td><td class="n"><b>${eur(s.base)}</b></td><td><input type="number" step="0.01" data-a="${s.n}" value="${s.ajust || ""}" placeholder="0" aria-label="Ajustement de la base de ${esc(s.sal)}" style="width:110px;font-size:14px;min-height:34px"></td><td class="n">${eur(s.b1)}</td><td class="n">${eur(s.b2)}</td><td class="n">${eur(s.taxe)}</td><td class="n">${s.ecart === null ? "Non déclarée" : eur(s.ecart)}</td><td>${esc(s.remarques.join(" ; "))}</td></tr>`).join("") : '<tr><td colspan="10">Aucun salarié.</td></tr>';
+  $("sPlus").hidden = L.length <= sShown; $("sMore").textContent = L.length > sShown ? `${sShown} lignes affichées sur ${L.length}. Toutes figurent dans le classeur.` : `${L.length} ligne(s).`;
+}
+$("sSoc").onchange = e => { tsSoc = e.target.value; tsAn = 0; sShown = 60; tsRun(); };
+$("sAn").onchange = e => { tsAn = +e.target.value; tsRun(); };
+$("sForm").addEventListener("change", e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.value, R = tsReg();
+  R[k] = k === "abattement" ? v === "1" : ["mode", "apprentis", "source"].includes(k) ? v : tsNum(v);
+  try { localStorage.setItem(TKEY, JSON.stringify(tsR)); } catch (err) {} tsRun(); });
+$("tSs").addEventListener("change", e => { const t = e.target, s = TSC && TSC.salaries.find(x => x.n === +(t.dataset.x || t.dataset.a)); if (!s) return;
+  if (t.dataset.x) tsCh().exclus[s.nir] = t.checked; else tsCh().ajust[s.nir + "|" + s.zone] = tsNum(t.value) || 0;
+  const sel = t.dataset.x ? `[data-x="${s.n}"]` : `[data-a="${s.n}"]`; tsCalc(); const el = $("tSs").querySelector(sel); if (el && t.dataset.x) el.focus(); });
+$("sAll").onclick = () => { if (!TSC) return; TSC.salaries.forEach(s => tsCh().exclus[s.nir] = false); tsCalc(); };
+$("sFilter").addEventListener("input", () => { sShown = 60; tsDraw(); });
+$("sPlus").onclick = () => { sShown += 120; tsDraw(); };
+const tsOut = (id, type, ext, f) => $(id).onclick = async () => { if (!TSC) return; const code = $("code").value.trim() || "CLIENT-001";
+  try { const buf = await f(code), nom = `Taxe_salaires_${TSC.annee}_${safe(TSC.soc)}.${ext}`; if (DL) offrir(new Blob([buf], {type}), nom, t => { $("sStatus").textContent = t; }); else telecharger(buf, type, nom); }
+  catch (err) { $("sStatus").textContent = "Erreur : " + err.message; $("sStatus").className = "msg err"; console.error(err); } };
+tsOut("dlTsX", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", code => TS.ecrireExcel(ExcelJS, TSC, code));
+tsOut("dlTsP", "application/pdf", "pdf", code => TS.pdf(window.jspdf.jsPDF, TSC, code));
 drawHyp();
 drawTests(); drawParams();
 }
