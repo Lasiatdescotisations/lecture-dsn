@@ -36,6 +36,7 @@ const ERREURS = {
   PLAFOND_BASE_BASSE: {soc: "BETA", mois: 2, id: "B01", controle: "plafond", code: "Base 02", texte: "Base plafonnée trop basse de 1 000 € un mois, juste ensuite en cumul"},
   FNAL_SALARIE: {soc: "BETA", mois: 2, id: "B10", controle: "taux", code: "049", texte: "FNAL à 0,10 % pour un salarié d'une entreprise au taux de 0,50 %"},
   VM_TAUX: {soc: "BETA", mois: 3, id: "B11", controle: "taux", code: "081", texte: "Taux de versement mobilité de l'année précédente (1,75 %)"},
+  MALADIE_2026: {soc: "BETA", mois: 1, id: "B12", controle: "taux", code: "075", texte: "Cotisation maladie restée au taux de 2026 (13 %) au lieu de 12,93 %"},
   BORDEREAU_SALARIE_OUBLIE: {soc: "GAMMA", mois: 2, id: "", controle: "bordereau", code: "Base 03", texte: "Bordereau : un salarié absent de l'assiette déplafonnée du CTP 100"},
   BORDEREAU_RGDU: {soc: "GAMMA", mois: 3, id: "", controle: "bordereau", code: "018", texte: "Bordereau : réduction du CTP 671 supérieure de 150 € aux montants individuels"},
   BORDEREAU_VM_COMMUNE: {soc: "BETA", mois: 1, id: "", controle: "bordereau", code: "081", texte: "Bordereau : versement mobilité d'une commune non déclaré"}};
@@ -89,7 +90,8 @@ function generer({erreurs = []} = {}) {
         base("03", brut);
         const rgdu = brut < 3000 && !s.apprenti ? r2(brut * 0.15) : 0;
         if (rgdu) { nu("018", brut, -rgdu); out("S21.G00.79.001", "01"); out("S21.G00.79.004", "1900.00"); }
-        cot("045", brut, soc.at); cot("068", brut, 0.30); cot("074", brut, 5.25); cot("075", brut, 13.00); cot("076", brut, 2.51);
+        cot("045", brut, soc.at); cot("068", brut, 0.30); cot("074", brut, 5.25); cot("075", brut, 7.00); cot("907", brut, active("MALADIE_2026", soc, m, s.id) ? 6.00 : 5.93); // total de 12,93 % en 2027 ; la répartition entre 075 et 907 est une hypothèse
+         cot("076", brut, 2.51);
         if (!s.apprenti) { nu("021", brut, -12.5); nu("114", brut, -25.4); }
         if (s.cadre) nu("132", null, brut * 0.0006);
         if (grand) cot("049", brut, fnalBas ? 0.10 : 0.50);

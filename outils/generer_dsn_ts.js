@@ -3,20 +3,21 @@
    Usage : node outils/generer_dsn_ts.js DOSSIER
    Tout est inventé (SIREN en 999, NIR inexistants). Ces fichiers ne sont pas des DSN déposables. */
 "use strict";
-const ANNEE = 2026, p2 = n => String(n).padStart(2, "0"), r2 = x => Math.round((x + 1e-9) * 100) / 100, eur = x => r2(x).toFixed(2);
-const jours = m => new Date(Date.UTC(ANNEE, m, 0)).getUTCDate(), dt = (j, m) => p2(j) + p2(m) + ANNEE, PMSS = 4005;
+const p2 = n => String(n).padStart(2, "0"), r2 = x => Math.round((x + 1e-9) * 100) / 100, eur = x => r2(x).toFixed(2);
+const PLAFONDS = {2026: 4005, 2027: 4075};
 /* brut mensuel ; patronal = prévoyance patronale soumise à CSG ; de, a = premier et dernier mois payés ; disp = dispositif (40.008) */
 const SALARIES = [
   {id: "T01", brut: 2000, patronal: 20}, {id: "T02", brut: 20000, patronal: 150}, {id: "T03", brut: 700}, {id: "T04", brut: 3000, de: 7},
   {id: "T05", brut: 1000, disp: "65"}, {id: "T06", brut: 1900, disp: "41"}, {id: "T07", brut: 2500, sansCsg: true}, {id: "T08", brut: 2100, nic: "00022"}];
 const ETAB = {"00014": "69003", "00022": "97110"};
-/* decalage = paie du mois versée le mois suivant ; erreur91 = base de taxe déclarée égale à la base CSG (1,75 % oublié) ; bloc44 = déclaration annuelle en décembre */
-function generer({decalage = false, erreur91 = false, bloc44 = null, mois = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], salaries = SALARIES} = {}) {
+/* annee = 2026 par défaut ; decalage = paie du mois versée le mois suivant ; erreur91 = base de taxe déclarée égale à la base CSG (1,75 % oublié) ; bloc44 = déclaration annuelle en décembre */
+function generer({annee: ANNEE = 2026, decalage = false, erreur91 = false, bloc44 = null, mois = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], salaries = SALARIES} = {}) {
+  const jours = m => new Date(Date.UTC(ANNEE, m, 0)).getUTCDate(), dt = (j, m) => p2(j) + p2(m) + ANNEE, PMSS = PLAFONDS[ANNEE] || PLAFONDS[2027];
   const out = [];
   for (const m of mois) for (const nic of Object.keys(ETAB)) {
     const ss = salaries.filter(s => (s.nic || "00014") === nic && m >= (s.de || 1) && m <= (s.a || 12)); if (!ss.length) continue;
     const R = [], add = (k, v) => R.push(`${k},'${v}'`);
-    add("S10.G00.00.001", "PaieFictive"); add("S10.G00.00.006", "P26V01");
+    add("S10.G00.00.001", "PaieFictive"); add("S10.G00.00.006", `P${String(ANNEE).slice(2)}V01`);
     add("S20.G00.05.001", "01"); add("S20.G00.05.002", "01"); add("S20.G00.05.003", "11"); add("S20.G00.05.004", m); add("S20.G00.05.005", dt(1, m)); add("S20.G00.05.007", dt(jours(m), m));
     add("S21.G00.06.001", "999000004"); add("S21.G00.06.002", "00014"); add("S21.G00.06.005", "69003"); add("S21.G00.11.001", nic); add("S21.G00.11.004", ETAB[nic]);
     if (bloc44 && m === 12 && nic === "00014") for (const [c, v] of bloc44) { add("S21.G00.44.001", c); if (v !== undefined) add("S21.G00.44.002", eur(v)); add("S21.G00.44.003", ANNEE); }

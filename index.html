@@ -241,10 +241,10 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
         <label class="f"><span>Mode de départ</span><select id="hMode"><option value="volontaire">Départ volontaire du salarié</option><option value="mise">Mise à la retraite par l'employeur</option></select><span class="def">Le départ volontaire est l'hypothèse la plus courante.</span></label>
         <label class="f"><span>Âge de départ, non-cadres</span><span class="unit"><input type="number" step="1" min="55" max="75" id="hAgeNC"><em>ans</em></span></label>
         <label class="f"><span>Âge de départ, cadres</span><span class="unit"><input type="number" step="1" min="55" max="75" id="hAgeC"><em>ans</em></span></label>
-        <label class="f"><span>Taux d'actualisation</span><span class="unit"><input type="number" step="0.05" min="0" id="hTaux"><em>% par an</em></span><span class="def">À justifier à la date d'arrêté, par exemple sur un indice d'obligations d'entreprises notées AA.</span></label>
+        <label class="f"><span>Taux d'actualisation</span><span class="unit"><input type="number" step="0.05" min="0" id="hTaux"><em>% par an</em></span><span class="def">À justifier à la date d'arrêté, par exemple sur un indice d'obligations d'entreprises notées AA. Repère : 4,35 à 4,60 % selon la durée au 30 novembre 2026 (EY, zone euro).</span></label>
         <label class="f"><span>Progression des salaires</span><span class="unit"><input type="number" step="0.1" min="0" id="hProg"><em>% par an</em></span><span class="def">Inflation et évolution de carrière.</span></label>
         <label class="f"><span>Charges, départ volontaire</span><span class="unit"><input type="number" step="1" min="0" id="hCh"><em>%</em></span><span class="def">L'indemnité est soumise aux cotisations comme un salaire.</span></label>
-        <label class="f"><span>Charges, mise à la retraite</span><span class="unit"><input type="number" step="1" min="0" id="hChM"><em>%</em></span><span class="def">Contribution patronale spécifique de 30 %.</span></label>
+        <label class="f"><span>Charges, mise à la retraite</span><span class="unit"><input type="number" step="1" min="0" id="hChM"><em>%</em></span><span class="def">Contribution patronale spécifique : 40 % depuis le 31 décembre 2025 (30 % auparavant).</span></label>
         <label class="f"><span>Attribution des droits</span><select id="hAttr"><option value="lineaire">Linéaire sur toute l'ancienneté</option><option value="ifric">Derniers droits plafonnés (IFRIC 2021)</option></select><span class="def">L'option IFRIC n'étale les droits que sur les années qui les font naître ; l'ANC l'admet depuis 2021.</span></label>
       </div>
       <div style="display:grid;gap:10px;margin-top:14px">
@@ -452,7 +452,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
     </ul>
     <h3>Contre-calcul des cotisations (en test)</h3>
     <ul>
-      <li>Première étape : cohérence interne de la DSN. Assiette × taux comparé au montant déclaré, somme des lignes individuelles comparée au bordereau Urssaf, base plafonnée comparée au plafond (au mois ou en régularisation progressive), taux FNAL, CFP et versement mobilité.</li>
+      <li>Première étape : cohérence interne de la DSN. Assiette × taux comparé au montant déclaré, somme des lignes individuelles comparée au bordereau Urssaf, base plafonnée comparée au plafond (au mois ou en régularisation progressive), taux maladie, FNAL, CFP et versement mobilité.</li>
       <li>« Erreur certaine » : la DSN se contredit ou s'écarte d'une règle dont la source est citée. « À vérifier » : une explication légitime reste possible, ou une donnée est estimée.</li>
       <li>Une donnée absente donne « non contrôlé », jamais zéro. Les régularisations de périodes antérieures sont écartées et comptées.</li>
       <li>Hors périmètre à ce stade : recalcul de la réduction générale et des cotisations par des règles indépendantes, régime agricole, régimes spéciaux, taux AT et taux contractuels.</li>
@@ -464,6 +464,17 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
       <li>Mois ou trimestre : préparation du relevé 2501-SD sur les seules DSN déposées, avec les seuils mensuels appliqués mois par mois, ou en cumul depuis janvier.</li>
       <li>Hors périmètre : plusieurs secteurs d'activité distincts, et exonérations propres à certains employeurs ou salariés, à traiter par la coche d'exclusion ou l'ajustement.</li>
       <li>La base des salariés avec déduction forfaitaire spécifique peut être légèrement sous-estimée : le brut déclaré est déjà réduit de cette déduction.</li>
+    </ul>
+    <h3>Chiffres 2027 intégrés</h3>
+    <ul>
+      <li>Plafond de la sécurité sociale : 4 075 € par mois (arrêté du 18 novembre 2026).</li>
+      <li>Cotisation maladie patronale : 12,93 % au lieu de 13 % (décret n° 2026-1364 du 30 décembre 2026).</li>
+      <li>Taxe sur les salaires : taux majorés au-delà de 9 432 € et de 18 828 €, abattement de 24 789 €. Montants calculés d'après la loi de finances pour 2027, à relire sur le BOFiP.</li>
+      <li>SMIC : 12,51 € l'heure, soit 1 897,35 € par mois, inchangé depuis le 1er décembre 2026.</li>
+      <li>Mise à la retraite : contribution patronale de 40 %, inchangée en 2027.</li>
+      <li>Sans changement : FNAL, formation professionnelle, seuils de 11 et 50 salariés, contingent de 220 heures, franchise et décote de la taxe sur les salaires.</li>
+      <li>Pas encore disponibles : formulaire 2502-SD des salaires 2026 et 2027, table de mortalité Insee 2024-2026. Les taux de versement mobilité ne sont pas intégrés : l'outil les compare seulement au bordereau.</li>
+      <li>Chaque période garde les valeurs de son année : une DSN de 2026 se calcule avec les chiffres de 2026.</li>
     </ul>
     <h3>Composants</h3>
     <p class="hint">Liens vers les conventions : fiche du Code du travail numérique et identifiants Légifrance issus de l'index SocialGouv kali-data (Apache-2.0).</p>
@@ -534,7 +545,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
    Tout le traitement a lieu dans le navigateur : aucun fichier n'est envoyé. */
 (function (G) {
 "use strict";
-const VERSION = "1.8 bêta (janvier 2027)";
+const VERSION = "1.9 bêta (janvier 2027)";
 /* Paramètres par défaut : identiques au script Python dsn_audit.py */
 const DEFAUTS = {contingent: 220, majoration: 1.25, charges: 0.42, cddMax: 18, tpHebdo: 24, carence: 3, tolFin: 0,
   seuilFnal: 50, seuilCfp: 11, seuilVm: 11, initiales: true,
@@ -1612,7 +1623,7 @@ const HYP = {
   taux: 3.5,               // taux d'actualisation, % : à justifier à la date d'arrêté
   progression: 2.0,        // progression annuelle des salaires, %
   charges: 45,             // charges patronales sur l'indemnité, % (départ volontaire)
-  chargesMise: 30,         // contribution patronale de 30 % (mise à la retraite)
+  chargesMise: 40,         // contribution patronale (mise à la retraite) : 40 % depuis le 31 décembre 2025, CSS L137-12
   attribution: "lineaire", // "lineaire" | "ifric"
   ccn: true,               // barème conventionnel s'il est plus favorable
   anc86: true,             // ancienneté déclarée en DSN (bloc 86, type 07) si plus élevée
@@ -1767,7 +1778,7 @@ function hypLignes(E) {
     ["Mode de départ", H.mode === "mise" ? "Mise à la retraite à l'initiative de l'employeur" : "Départ volontaire du salarié"],
     ["Âge de départ", `${H.ageNC} ans (non-cadres) · ${H.ageC} ans (cadres)`], ["Taux d'actualisation", pct(H.taux)],
     ["Progression des salaires", pct(H.progression) + " par an"],
-    ["Charges patronales", pct(H.mode === "mise" ? H.chargesMise : H.charges) + (H.mode === "mise" ? " (contribution patronale spécifique)" : "")],
+    ["Charges patronales", pct(H.mode === "mise" ? H.chargesMise : H.charges) + (H.mode === "mise" ? " (contribution patronale spécifique, CSS L137-12). Mises à la retraite depuis le 1er janvier 2027 : elle porte sur la part jusqu'à un plafond annuel (48 900 € en 2027), le reste est soumis aux cotisations" : "")],
     ["Rotation du personnel", H.turnover.map(([m, t], i) => (i ? "≤ " + m : "≤ " + m) + " ans : " + pct(t)).join(" ; ").replace(/≤ 200 ans/, "au-delà")],
     ["Mortalité", H.mortalite ? INSEE.nom : "Non prise en compte"],
     ["Barème", H.ccn ? "Légal, ou conventionnel s'il est plus favorable (IDCC 0016, 0573, 1405 intégrés)" : "Légal uniquement"],
@@ -1885,6 +1896,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = API; else 
 const DAY = 86400000;
 /* Plafond mensuel de la sécurité sociale. 2027 : arrêté du 18 novembre 2026 (JORFTEXT000055159295). */
 const PMSS = {2024: 3864, 2025: 3925, 2026: 4005, 2027: 4075};
+/* Cotisation maladie patronale, % : CSS D242-3. 2027 : 12,93 %, décret n° 2026-1364 du 30 décembre 2026 (JORFTEXT000055402421), périodes d'emploi à compter du 1er janvier. */
+const MALADIE = {2024: 13, 2025: 13, 2026: 13, 2027: 12.93};
 const REGLAGES = {
   tolMontant: 0.05,   // € : assiette × taux, parts salariale et patronale arrondies séparément
   tolAssiette: 1,     // € par ligne du bordereau : les assiettes agrégées sont arrondies à l'euro
@@ -1896,7 +1909,7 @@ const CONTROLES = {
   montant: "Assiette × taux = montant",
   bordereau: "Individuel = bordereau Urssaf",
   plafond: "Plafonnement des bases",
-  taux: "Taux FNAL, CFP et versement mobilité"};
+  taux: "Taux maladie, FNAL, CFP et versement mobilité"};
 const COTIS = {"018": "Réduction générale (RGDU)", "040": "Assurance chômage", "045": "Accident du travail", "048": "AGS", "049": "FNAL", "068": "Solidarité autonomie (CSA)",
   "072": "CSG", "074": "Allocations familiales", "075": "Assurance maladie", "076": "Assurance vieillesse", "079": "CRDS", "081": "Versement mobilité", "082": "Versement mobilité additionnel", "100": "Dialogue social",
   "102": "Complément allocations familiales", "106": "Réduction générale, retraite complémentaire", "128": "Formation professionnelle (CFP)", "129": "CPF-CDD", "130": "Taxe d'apprentissage",
@@ -1910,6 +1923,7 @@ const SRC = {
   table: "Libellés des codes 81.001 (cahier technique DSN 2027.1) et des CTP : rapprochement par libellé, à confirmer",
   plafond: "CSS L242-1 et R242-2 ; fiche net-entreprises « unité de mesure 40 » (bloc 53, jours calendaires du plafond)",
   montant: "Cahier technique DSN : 81.003 assiette, 81.004 montant, 81.007 taux",
+  maladie: "CSS D242-3 : 13 % jusqu'en 2026, 12,93 % pour les périodes d'emploi à compter du 1er janvier 2027 (décret n° 2026-1364 du 30 décembre 2026)",
   taux: "FNAL 0,10 % ou 0,50 %, CFP 0,55 % ou 1 % ; taux de versement mobilité porté par le CTP 900 (23.003)"};
 /* Rapprochements d'assiettes par cotisation : code 81.001, puis CTP et qualifiant du bordereau. */
 const RAPPROCHEMENTS = [
@@ -2148,6 +2162,19 @@ function controler(A, S, ident, H) {
         else if (au.length && !au.some(y => eg(y[1]))) signale(ERR, pres[1], `Taux ${orig} ${pc(t)} alors que le bordereau porte le CTP ${pres[0]} (${pc(pres[1])})`);
       }
     }
+    // maladie : cotisation (075) et complément (907) d'une même base. Seul le taux d'une autre année est signalé : des taux propres à certains salariés existent.
+    for (const f of fiches) for (const b of f.bases) {
+      const annee = f.d.mois[0], att = MALADIE[annee], cs = b.cotisations.filter(c => c["001"] === "075" || c["001"] === "907"), ts = cs.map(c => lu(c, "007"));
+      if (!cs.some(c => c["001"] === "075")) continue;
+      if (!att) { non("taux", `Maladie : taux ${annee} absent de l'outil`); continue; }
+      if (ts.some(t => t === null)) { non("taux", "Maladie : taux absent ou à zéro (81.007)"); continue; }
+      const t = Math.round(somme(ts) * 1000) / 1000, eg = v => Math.abs(t - v) <= 1e-6;
+      if (eg(att)) { stats.taux.testes++; continue; }
+      if (!Object.values(MALADIE).some(eg)) { non("taux", "Maladie : taux particulier, ni celui de l'année ni celui d'une autre"); continue; }
+      stats.taux.testes++;
+      ajoute("taux", f.d, {niveau: ERR, sal: f.sal, nir: f.nir, code: "075", libelle: COTIS["075"], unite: "%", declare: t, attendu: att, ecart: Math.round((t - att) * 1000) / 1000, source: SRC.maladie,
+        detail: `Cotisation et complément maladie : ${pc(t)} au total, le taux ${annee} est de ${pc(att)}. Taux d'une autre année à mettre à jour dans le logiciel`});
+    }
     // effectif : une ligne par société, sur les CTP du bordereau
     if (!S || !A.P) return;
     for (const s of S) {
@@ -2201,25 +2228,29 @@ async function ecrireExcel(ExcelJS, C, code) {
   larg(ws, [38, 90, 10]);
   ws = wb.addWorksheet("Règles et sources"); head(ws, ["Élément", "Valeur ou source"]);
   [["Tolérance, assiette × taux", C.H.tolMontant + " €"], ["Tolérance, bordereau", C.H.tolAssiette + " € par ligne agrégée"], ["Tolérance, plafond", C.H.tolPlafond + " € par mois cumulé"],
-    ...Object.entries(PMSS).map(([a, v]) => ["Plafond mensuel " + a, v + " €"]), ...Object.values(SRC).map(s => ["Source", s])].forEach(r => ws.addRow(r));
+    ...Object.entries(PMSS).map(([a, v]) => ["Plafond mensuel " + a, v + " €"]), ...Object.entries(MALADIE).map(([a, v]) => ["Maladie, part patronale " + a, pc(v)]), ...Object.values(SRC).map(s => ["Source", s])].forEach(r => ws.addRow(r));
   larg(ws, [34, 120]);
   return wb.xlsx.writeBuffer();
 }
-const API = {REGLAGES, PMSS, CONTROLES, NIVEAUX, COTIS, SRC, retenir, controler, ecrireExcel, mtxt};
+const API = {REGLAGES, PMSS, MALADIE, CONTROLES, NIVEAUX, COTIS, SRC, retenir, controler, ecrireExcel, mtxt};
 if (typeof module !== "undefined" && module.exports) module.exports = API; else G.COTIS = API;
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>/* Taxe sur les salaires à partir des DSN de l'année — module en test.
    Base reconstituée salarié par salarié, liquidation selon les lignes du formulaire 2502-SD, comparaison avec ce que la DSN déclare.
-   Tout le calcul a lieu dans le navigateur. Textes lus sur Légifrance le 1er janvier 2027. */
+   Tout le calcul a lieu dans le navigateur. Textes lus sur Légifrance les 1er et 2 janvier 2027. */
 (function (G) {
 "use strict";
-/* Seuils : CGI art. 231, 2 bis. Abattement : CGI art. 1679 A. Le numéro Cerfa 2026 est déduit de la série (*18 pour 2018, *25 pour 2025), pas encore lu. */
+/* Seuils : CGI art. 231, 2 bis. Abattement : CGI art. 1679 A.
+   2027 : calculés par l'outil, les articles du CGI portant encore les montants 2026. Ils suivent la limite de la 1re tranche de l'impôt
+   sur le revenu, portée de 11 600 à 11 855 € par l'article 2 de la loi n° 2026-1330 du 30 décembre 2026 (JORFTEXT000055398620) :
+   seuils arrondis à l'euro supérieur, abattement à l'euro le plus proche. Le numéro Cerfa 2026 est déduit de la série (*18 pour 2018, *25 pour 2025), pas encore lu. */
 const BAREMES = {
   2024: {s1: 8985, s2: 17936, abattement: 23616, cerfa: "11824*24"},
   2025: {s1: 9147, s2: 18259, abattement: 24041, cerfa: "11824*25"},
-  2026: {s1: 9229, s2: 18423, abattement: 24256, cerfa: "11824*26 (à confirmer)"}};
-const DERNIER = 2026;
+  2026: {s1: 9229, s2: 18423, abattement: 24256, cerfa: "11824*26 (à confirmer)"},
+  2027: {s1: 9432, s2: 18828, abattement: 24789, cerfa: "11824*27 (à confirmer)", calcule: true}};
+const DERNIER = 2027;
 const PMSS = {2024: 3864, 2025: 3925, 2026: 4005, 2027: 4075};
 /* SMIC mensuel brut, 35 h : [aaaamm d'effet, montant] */
 const SMIC = [[202401, 1766.92], [202411, 1801.80], [202601, 1823.03], [202606, 1867.02], [202612, 1897.35]];
@@ -2231,6 +2262,7 @@ const DEFAUT = {mode: "total", rapport: 100, caExo: null, caTotal: null, abattem
   periode: "an", methode: "mois", decotePeriode: false, excedent: 0, abattementUtilise: null};
 const SRC = [
   ["Assiette, taux, seuils", "CGI, art. 231 (1, 2 bis et 5) : base de la CSG sur les revenus d'activité, sans la réduction de 1,75 % pour frais professionnels"],
+  ["Seuils et abattement 2027", "CGI, art. 231, 2 bis et 1679 A, indexés sur la limite de la 1re tranche de l'impôt sur le revenu : 11 855 € / 11 600 € (loi n° 2026-1330 du 30 décembre 2026, art. 2). Montants calculés par l'outil, à relire sur le BOFiP"],
   ["Année de rattachement", "CGI, art. 231 et annexe III, art. 51 et 369 : rémunérations payées dans l'année civile. L'outil retient la date de versement (S21.G00.50.001)"],
   ["Seuils annuels entiers", "CGI, annexe II, art. 143 : régularisation sur la rémunération allouée au cours de l'année civile, sans réduction pour une présence partielle"],
   ["Rapport d'assujettissement", "CGI, art. 231, 1 et annexe III, art. 51 : recettes de l'année précédente n'ouvrant pas droit à déduction de la TVA / recettes totales"],
@@ -2388,6 +2420,7 @@ function calculer(A, ident, retenir, siren, annee, P0) {
   if (hors) alerte("info", `${hors} ligne(s) de paie versée(s) hors de ${annee}, non retenue(s) : la taxe suit la date de paiement. Avec un décalage de paie, la DSN de décembre ${annee - 1} est aussi nécessaire.`);
   if (L.some(x => x.sansDate)) alerte("vérifier", "Date de versement absente pour certaines lignes : mois de la DSN retenu.");
   if (!ref) alerte("bloquant", `Barème ${annee} absent de l'outil : seuils ${DERNIER} repris à titre provisoire, à remplacer dans les réglages.`);
+  if (ref && ref.calcule) alerte("info", `Seuils ${annee} calculés à partir de la loi de finances, pas encore repris par l'administration : à relire sur le BOFiP.`);
   const ec = ecartees.filter(([p]) => (A.decls.find(d => d.path === p) || {}).siren === siren); ec.forEach(([p, r]) => alerte("vérifier", `Fichier écarté, ${p} : ${r}`));
   const nsc = salaries.filter(s => !s.exclu && s.lignes.some(x => x.nature === "Sans base CSG")).length; if (nsc) alerte("vérifier", `${nsc} salarié(s) avec au moins un mois sans base CSG : le brut a été retenu.`);
   if (salaries.some(s => s.lignes.some(x => x.apprenti))) alerte("vérifier", `Apprentis ${appExo ? "exonérés" : "taxés sur le brut moins 11 % du SMIC"}` + (P.apprentis === "auto" ? ` : effectif moyen lu ${eur(effectif, 1)} hors apprentis, seuil de 10 salariés` : " (choix manuel)"));
@@ -2465,6 +2498,7 @@ function calculerPeriode(A, ident, retenir, siren, annee, P0, per) {
   if (cumul && !cumulOk) alerte("bloquant", `Le calcul cumulé part de janvier : aucune paie versée en ${liste(avantManque)}. Ajoutez ces DSN ou choisissez le calcul mois par mois.`);
   if (P.abattement && !cumulOk && nb(P.abattementUtilise) === null) alerte("bloquant", `Abattement déjà utilisé inconnu : aucune paie versée en ${liste(avantManque)}. Saisissez-le dans les réglages, ou ajoutez ces DSN.`);
   if (!ref) alerte("vérifier", `Barème ${annee} absent de l'outil : seuils ${DERNIER} repris à titre provisoire. La différence se régularise sur la déclaration annuelle ; les seuils se modifient dans les réglages.`);
+  if (ref && ref.calcule) alerte("info", `Seuils ${annee} calculés à partir de la loi de finances, pas encore repris par l'administration : à relire sur le BOFiP.`);
   if (L.some(x => dans(x.paye[1]) && x.sansDate)) alerte("vérifier", "Date de versement absente pour certaines lignes : mois de la DSN retenu.");
   ecartees.filter(([p]) => (A.decls.find(d => d.path === p) || {}).siren === siren).forEach(([p, r]) => alerte("vérifier", `Fichier écarté, ${p} : ${r}`));
   const nsc = salaries.filter(s => !s.exclu && s.lignes.some(x => dans(x.paye[1]) && x.nature === "Sans base CSG")).length; if (nsc) alerte("vérifier", `${nsc} salarié(s) sans base CSG : le brut a été retenu.`);
@@ -2812,8 +2846,8 @@ $("pPlus").onclick = () => { pShown += 80; drawPostes(); };
 /* ---------- Indemnités de fin de carrière ---------- */
 const IKEY = "lecture-dsn-ifc-v1", HD = IFC.HYP;
 let H = JSON.parse(JSON.stringify(HD)), ifcE = null, ifcS = null, iShown = 40, tovObs = null;
-try { const s = JSON.parse(localStorage.getItem(IKEY) || "null"); if (s) H = Object.assign(H, s); } catch (e) {}
-const isave = () => { try { localStorage.setItem(IKEY, JSON.stringify(H)); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem(IKEY) || "null"); if (s) { H = Object.assign(H, s); if (!s.maj2027 && s.chargesMise === 30) H.chargesMise = HD.chargesMise; } } catch (e) {}
+const isave = () => { try { localStorage.setItem(IKEY, JSON.stringify({...H, maj2027: true})); } catch (e) {} };
 const eur0 = v => Math.round(v).toLocaleString("fr-FR") + " €";
 const n1 = v => v.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const HF = [["hDate", "dateEval", "s"], ["hMode", "mode", "s"], ["hAgeNC", "ageNC", "n"], ["hAgeC", "ageC", "n"], ["hTaux", "taux", "n"], ["hProg", "progression", "n"],

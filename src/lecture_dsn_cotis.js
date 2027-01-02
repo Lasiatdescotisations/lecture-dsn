@@ -6,6 +6,8 @@
 const DAY = 86400000;
 /* Plafond mensuel de la sécurité sociale. 2027 : arrêté du 18 novembre 2026 (JORFTEXT000055159295). */
 const PMSS = {2024: 3864, 2025: 3925, 2026: 4005, 2027: 4075};
+/* Cotisation maladie patronale, % : CSS D242-3. 2027 : 12,93 %, décret n° 2026-1364 du 30 décembre 2026 (JORFTEXT000055402421), périodes d'emploi à compter du 1er janvier. */
+const MALADIE = {2024: 13, 2025: 13, 2026: 13, 2027: 12.93};
 const REGLAGES = {
   tolMontant: 0.05,   // € : assiette × taux, parts salariale et patronale arrondies séparément
   tolAssiette: 1,     // € par ligne du bordereau : les assiettes agrégées sont arrondies à l'euro
@@ -17,7 +19,7 @@ const CONTROLES = {
   montant: "Assiette × taux = montant",
   bordereau: "Individuel = bordereau Urssaf",
   plafond: "Plafonnement des bases",
-  taux: "Taux FNAL, CFP et versement mobilité"};
+  taux: "Taux maladie, FNAL, CFP et versement mobilité"};
 const COTIS = {"018": "Réduction générale (RGDU)", "040": "Assurance chômage", "045": "Accident du travail", "048": "AGS", "049": "FNAL", "068": "Solidarité autonomie (CSA)",
   "072": "CSG", "074": "Allocations familiales", "075": "Assurance maladie", "076": "Assurance vieillesse", "079": "CRDS", "081": "Versement mobilité", "082": "Versement mobilité additionnel", "100": "Dialogue social",
   "102": "Complément allocations familiales", "106": "Réduction générale, retraite complémentaire", "128": "Formation professionnelle (CFP)", "129": "CPF-CDD", "130": "Taxe d'apprentissage",
@@ -31,6 +33,7 @@ const SRC = {
   table: "Libellés des codes 81.001 (cahier technique DSN 2027.1) et des CTP : rapprochement par libellé, à confirmer",
   plafond: "CSS L242-1 et R242-2 ; fiche net-entreprises « unité de mesure 40 » (bloc 53, jours calendaires du plafond)",
   montant: "Cahier technique DSN : 81.003 assiette, 81.004 montant, 81.007 taux",
+  maladie: "CSS D242-3 : 13 % jusqu'en 2026, 12,93 % pour les périodes d'emploi à compter du 1er janvier 2027 (décret n° 2026-1364 du 30 décembre 2026)",
   taux: "FNAL 0,10 % ou 0,50 %, CFP 0,55 % ou 1 % ; taux de versement mobilité porté par le CTP 900 (23.003)"};
 /* Rapprochements d'assiettes par cotisation : code 81.001, puis CTP et qualifiant du bordereau. */
 const RAPPROCHEMENTS = [
@@ -269,6 +272,19 @@ function controler(A, S, ident, H) {
         else if (au.length && !au.some(y => eg(y[1]))) signale(ERR, pres[1], `Taux ${orig} ${pc(t)} alors que le bordereau porte le CTP ${pres[0]} (${pc(pres[1])})`);
       }
     }
+    // maladie : cotisation (075) et complément (907) d'une même base. Seul le taux d'une autre année est signalé : des taux propres à certains salariés existent.
+    for (const f of fiches) for (const b of f.bases) {
+      const annee = f.d.mois[0], att = MALADIE[annee], cs = b.cotisations.filter(c => c["001"] === "075" || c["001"] === "907"), ts = cs.map(c => lu(c, "007"));
+      if (!cs.some(c => c["001"] === "075")) continue;
+      if (!att) { non("taux", `Maladie : taux ${annee} absent de l'outil`); continue; }
+      if (ts.some(t => t === null)) { non("taux", "Maladie : taux absent ou à zéro (81.007)"); continue; }
+      const t = Math.round(somme(ts) * 1000) / 1000, eg = v => Math.abs(t - v) <= 1e-6;
+      if (eg(att)) { stats.taux.testes++; continue; }
+      if (!Object.values(MALADIE).some(eg)) { non("taux", "Maladie : taux particulier, ni celui de l'année ni celui d'une autre"); continue; }
+      stats.taux.testes++;
+      ajoute("taux", f.d, {niveau: ERR, sal: f.sal, nir: f.nir, code: "075", libelle: COTIS["075"], unite: "%", declare: t, attendu: att, ecart: Math.round((t - att) * 1000) / 1000, source: SRC.maladie,
+        detail: `Cotisation et complément maladie : ${pc(t)} au total, le taux ${annee} est de ${pc(att)}. Taux d'une autre année à mettre à jour dans le logiciel`});
+    }
     // effectif : une ligne par société, sur les CTP du bordereau
     if (!S || !A.P) return;
     for (const s of S) {
@@ -322,10 +338,10 @@ async function ecrireExcel(ExcelJS, C, code) {
   larg(ws, [38, 90, 10]);
   ws = wb.addWorksheet("Règles et sources"); head(ws, ["Élément", "Valeur ou source"]);
   [["Tolérance, assiette × taux", C.H.tolMontant + " €"], ["Tolérance, bordereau", C.H.tolAssiette + " € par ligne agrégée"], ["Tolérance, plafond", C.H.tolPlafond + " € par mois cumulé"],
-    ...Object.entries(PMSS).map(([a, v]) => ["Plafond mensuel " + a, v + " €"]), ...Object.values(SRC).map(s => ["Source", s])].forEach(r => ws.addRow(r));
+    ...Object.entries(PMSS).map(([a, v]) => ["Plafond mensuel " + a, v + " €"]), ...Object.entries(MALADIE).map(([a, v]) => ["Maladie, part patronale " + a, pc(v)]), ...Object.values(SRC).map(s => ["Source", s])].forEach(r => ws.addRow(r));
   larg(ws, [34, 120]);
   return wb.xlsx.writeBuffer();
 }
-const API = {REGLAGES, PMSS, CONTROLES, NIVEAUX, COTIS, SRC, retenir, controler, ecrireExcel, mtxt};
+const API = {REGLAGES, PMSS, MALADIE, CONTROLES, NIVEAUX, COTIS, SRC, retenir, controler, ecrireExcel, mtxt};
 if (typeof module !== "undefined" && module.exports) module.exports = API; else G.COTIS = API;
 })(typeof window !== "undefined" ? window : globalThis);

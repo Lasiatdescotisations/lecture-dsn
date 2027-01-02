@@ -241,10 +241,10 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
         <label class="f"><span>Mode de départ</span><select id="hMode"><option value="volontaire">Départ volontaire du salarié</option><option value="mise">Mise à la retraite par l'employeur</option></select><span class="def">Le départ volontaire est l'hypothèse la plus courante.</span></label>
         <label class="f"><span>Âge de départ, non-cadres</span><span class="unit"><input type="number" step="1" min="55" max="75" id="hAgeNC"><em>ans</em></span></label>
         <label class="f"><span>Âge de départ, cadres</span><span class="unit"><input type="number" step="1" min="55" max="75" id="hAgeC"><em>ans</em></span></label>
-        <label class="f"><span>Taux d'actualisation</span><span class="unit"><input type="number" step="0.05" min="0" id="hTaux"><em>% par an</em></span><span class="def">À justifier à la date d'arrêté, par exemple sur un indice d'obligations d'entreprises notées AA.</span></label>
+        <label class="f"><span>Taux d'actualisation</span><span class="unit"><input type="number" step="0.05" min="0" id="hTaux"><em>% par an</em></span><span class="def">À justifier à la date d'arrêté, par exemple sur un indice d'obligations d'entreprises notées AA. Repère : 4,35 à 4,60 % selon la durée au 30 novembre 2026 (EY, zone euro).</span></label>
         <label class="f"><span>Progression des salaires</span><span class="unit"><input type="number" step="0.1" min="0" id="hProg"><em>% par an</em></span><span class="def">Inflation et évolution de carrière.</span></label>
         <label class="f"><span>Charges, départ volontaire</span><span class="unit"><input type="number" step="1" min="0" id="hCh"><em>%</em></span><span class="def">L'indemnité est soumise aux cotisations comme un salaire.</span></label>
-        <label class="f"><span>Charges, mise à la retraite</span><span class="unit"><input type="number" step="1" min="0" id="hChM"><em>%</em></span><span class="def">Contribution patronale spécifique de 30 %.</span></label>
+        <label class="f"><span>Charges, mise à la retraite</span><span class="unit"><input type="number" step="1" min="0" id="hChM"><em>%</em></span><span class="def">Contribution patronale spécifique : 40 % depuis le 31 décembre 2025 (30 % auparavant).</span></label>
         <label class="f"><span>Attribution des droits</span><select id="hAttr"><option value="lineaire">Linéaire sur toute l'ancienneté</option><option value="ifric">Derniers droits plafonnés (IFRIC 2021)</option></select><span class="def">L'option IFRIC n'étale les droits que sur les années qui les font naître ; l'ANC l'admet depuis 2021.</span></label>
       </div>
       <div style="display:grid;gap:10px;margin-top:14px">
@@ -452,7 +452,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
     </ul>
     <h3>Contre-calcul des cotisations (en test)</h3>
     <ul>
-      <li>Première étape : cohérence interne de la DSN. Assiette × taux comparé au montant déclaré, somme des lignes individuelles comparée au bordereau Urssaf, base plafonnée comparée au plafond (au mois ou en régularisation progressive), taux FNAL, CFP et versement mobilité.</li>
+      <li>Première étape : cohérence interne de la DSN. Assiette × taux comparé au montant déclaré, somme des lignes individuelles comparée au bordereau Urssaf, base plafonnée comparée au plafond (au mois ou en régularisation progressive), taux maladie, FNAL, CFP et versement mobilité.</li>
       <li>« Erreur certaine » : la DSN se contredit ou s'écarte d'une règle dont la source est citée. « À vérifier » : une explication légitime reste possible, ou une donnée est estimée.</li>
       <li>Une donnée absente donne « non contrôlé », jamais zéro. Les régularisations de périodes antérieures sont écartées et comptées.</li>
       <li>Hors périmètre à ce stade : recalcul de la réduction générale et des cotisations par des règles indépendantes, régime agricole, régimes spéciaux, taux AT et taux contractuels.</li>
@@ -464,6 +464,17 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
       <li>Mois ou trimestre : préparation du relevé 2501-SD sur les seules DSN déposées, avec les seuils mensuels appliqués mois par mois, ou en cumul depuis janvier.</li>
       <li>Hors périmètre : plusieurs secteurs d'activité distincts, et exonérations propres à certains employeurs ou salariés, à traiter par la coche d'exclusion ou l'ajustement.</li>
       <li>La base des salariés avec déduction forfaitaire spécifique peut être légèrement sous-estimée : le brut déclaré est déjà réduit de cette déduction.</li>
+    </ul>
+    <h3>Chiffres 2027 intégrés</h3>
+    <ul>
+      <li>Plafond de la sécurité sociale : 4 075 € par mois (arrêté du 18 novembre 2026).</li>
+      <li>Cotisation maladie patronale : 12,93 % au lieu de 13 % (décret n° 2026-1364 du 30 décembre 2026).</li>
+      <li>Taxe sur les salaires : taux majorés au-delà de 9 432 € et de 18 828 €, abattement de 24 789 €. Montants calculés d'après la loi de finances pour 2027, à relire sur le BOFiP.</li>
+      <li>SMIC : 12,51 € l'heure, soit 1 897,35 € par mois, inchangé depuis le 1er décembre 2026.</li>
+      <li>Mise à la retraite : contribution patronale de 40 %, inchangée en 2027.</li>
+      <li>Sans changement : FNAL, formation professionnelle, seuils de 11 et 50 salariés, contingent de 220 heures, franchise et décote de la taxe sur les salaires.</li>
+      <li>Pas encore disponibles : formulaire 2502-SD des salaires 2026 et 2027, table de mortalité Insee 2024-2026. Les taux de versement mobilité ne sont pas intégrés : l'outil les compare seulement au bordereau.</li>
+      <li>Chaque période garde les valeurs de son année : une DSN de 2026 se calcule avec les chiffres de 2026.</li>
     </ul>
     <h3>Composants</h3>
     <p class="hint">Liens vers les conventions : fiche du Code du travail numérique et identifiants Légifrance issus de l'index SocialGouv kali-data (Apache-2.0).</p>
@@ -668,8 +679,8 @@ $("pPlus").onclick = () => { pShown += 80; drawPostes(); };
 /* ---------- Indemnités de fin de carrière ---------- */
 const IKEY = "lecture-dsn-ifc-v1", HD = IFC.HYP;
 let H = JSON.parse(JSON.stringify(HD)), ifcE = null, ifcS = null, iShown = 40, tovObs = null;
-try { const s = JSON.parse(localStorage.getItem(IKEY) || "null"); if (s) H = Object.assign(H, s); } catch (e) {}
-const isave = () => { try { localStorage.setItem(IKEY, JSON.stringify(H)); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem(IKEY) || "null"); if (s) { H = Object.assign(H, s); if (!s.maj2027 && s.chargesMise === 30) H.chargesMise = HD.chargesMise; } } catch (e) {}
+const isave = () => { try { localStorage.setItem(IKEY, JSON.stringify({...H, maj2027: true})); } catch (e) {} };
 const eur0 = v => Math.round(v).toLocaleString("fr-FR") + " €";
 const n1 = v => v.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const HF = [["hDate", "dateEval", "s"], ["hMode", "mode", "s"], ["hAgeNC", "ageNC", "n"], ["hAgeC", "ageC", "n"], ["hTaux", "taux", "n"], ["hProg", "progression", "n"],

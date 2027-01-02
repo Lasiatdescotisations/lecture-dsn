@@ -1,6 +1,6 @@
 # Outil de lecture des DSN : mode d'emploi
 
-**Version 1.6 bêta, décembre 2026.** L'outil lit les DSN mensuelles au format texte et prépare le travail d'audit. Il produit deux fichiers :
+**Version 1.9 bêta, janvier 2027.** L'outil lit les DSN mensuelles au format texte et prépare le travail d'audit. Il produit deux fichiers :
 
 - **Tests_DSN_<code>.xlsx** : les résultats détaillés, un onglet par test.
 - **Kit_<code>_prerempli.xlsx** : une copie du kit d'audit social v2, avec les onglets Entités, Contrôles, Constats et Détail constats déjà remplis.
@@ -22,7 +22,7 @@ Après l'analyse, l'onglet « Fin de carrière » évalue les indemnités de dé
 
 ### Onglet « Contre-calcul » (en test, v1.6)
 
-Après l'analyse, l'onglet « Contre-calcul » signale les cotisations incohérentes : montant différent d'assiette × taux, bordereau Urssaf différent de la somme des salariés, base plafonnée qui ne respecte pas le plafond, taux FNAL, CFP ou versement mobilité inattendu. Commencer par les « erreurs certaines », puis les points « à vérifier ». Le tableau « Par logiciel émetteur » aide à distinguer un défaut de paramétrage d'une erreur isolée. « Ce qui n'a pas pu être contrôlé » liste les données manquantes. Déposer les DSN depuis janvier : sans elles, une régularisation progressive du plafond ne peut pas être suivie. Le bouton « Classeur des écarts » produit le fichier Excel dans le navigateur.
+Après l'analyse, l'onglet « Contre-calcul » signale les cotisations incohérentes : montant différent d'assiette × taux, bordereau Urssaf différent de la somme des salariés, base plafonnée qui ne respecte pas le plafond, taux maladie, FNAL, CFP ou versement mobilité inattendu. Commencer par les « erreurs certaines », puis les points « à vérifier ». Le tableau « Par logiciel émetteur » aide à distinguer un défaut de paramétrage d'une erreur isolée. « Ce qui n'a pas pu être contrôlé » liste les données manquantes. Déposer les DSN depuis janvier : sans elles, une régularisation progressive du plafond ne peut pas être suivie. Le bouton « Classeur des écarts » produit le fichier Excel dans le navigateur.
 
 ### Indicateurs RH (en supplément, v1.5)
 
