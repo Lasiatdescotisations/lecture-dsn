@@ -16,7 +16,10 @@ const HYP = {
   dateEval: "",            // AAAA-MM-JJ ; vide = fin du dernier mois déclaré
   mode: "volontaire",      // "volontaire" | "mise"
   ageNC: 64, ageC: 65,     // âge de départ : non-cadres, cadres
-  taux: 3.5,               // taux d'actualisation, % : à justifier à la date d'arrêté
+  /* Taux d'actualisation, % : obligations d'entreprises AA en zone euro, durée de 16 à 17 ans (durée mesurée sur une population réelle de CDI), fin décembre 2026.
+     Moyenne arrondie de trois courbes ramenées au 21/12/2026 par la variation de celle de Mercer : EY 4,59 % (4,57 % au 30/11, 17 ans),
+     Lurse 4,77 % (4,83 % au 30/09, 16 ans), Mercer 5,09 % (17 ans). À justifier à la date d'arrêté. */
+  taux: 4.8,
   progression: 2.0,        // progression annuelle des salaires, %
   charges: 45,             // charges patronales sur l'indemnité, % (départ volontaire)
   chargesMise: 40,         // contribution patronale (mise à la retraite) : 40 % depuis le 31 décembre 2025, CSS L137-12

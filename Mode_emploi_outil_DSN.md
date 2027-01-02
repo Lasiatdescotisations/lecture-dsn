@@ -1,6 +1,6 @@
 # Outil de lecture des DSN : mode d'emploi
 
-**Version 1.9 bêta, janvier 2027.** L'outil lit les DSN mensuelles au format texte et prépare le travail d'audit. Il produit deux fichiers :
+**Version 1.9.1 bêta, janvier 2027.** L'outil lit les DSN mensuelles au format texte et prépare le travail d'audit. Il produit deux fichiers :
 
 - **Tests_DSN_<code>.xlsx** : les résultats détaillés, un onglet par test.
 - **Kit_<code>_prerempli.xlsx** : une copie du kit d'audit social v2, avec les onglets Entités, Contrôles, Constats et Détail constats déjà remplis.
