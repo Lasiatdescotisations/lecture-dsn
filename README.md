@@ -69,6 +69,19 @@ node --test tests/*.test.js
 
 Le générateur ne contient que des données inventées. Ses fichiers ne sont pas des DSN déposables, et le montant de réduction générale y est une valeur de remplissage.
 
+## Taxe sur les salaires (module en test)
+
+L'onglet « Taxe sur les salaires » recalcule la taxe à partir des DSN dont la paie est versée dans l'année civile, puis prépare les lignes du formulaire 2502-SD.
+
+- Périodes : année (2502-SD), trimestre ou mois (relevé 2501-SD), avec les seules DSN déposées. Taux majorés mois par mois, ou en cumul depuis janvier.
+- Base : base CSG de chaque salarié (bloc 78, code 04), plus la réduction de 1,75 % réintégrée dans la limite de 4 plafonds. Comparaison avec la base déclarée (bloc 79, code 91) et la déclaration annuelle (bloc 44, codes 009, 010, 015, 016).
+- Réglages : rapport d'assujettissement saisi ou calculé sur les recettes, abattement de l'article 1679 A, apprentis, acomptes, seuils.
+- Une coche par salarié pour l'exclure, et un ajustement de sa base. Ces choix ne sont pas enregistrés.
+- Sorties : classeur Excel en formules (lignes du 2502-SD, paramètres, salariés, détail mensuel, contrôles) et PDF des lignes. Le PDF n'est pas l'imprimé officiel.
+- Barèmes intégrés : salaires 2024 à 2026. Non traités : secteurs d'activité distincts, exonérations propres à certains employeurs.
+
+`node outils/generer_dsn_ts.js DOSSIER` écrit une année fictive de DSN pour essayer le module.
+
 ## Variante en ligne de commande
 
 `dsn_audit.py` réalise les mêmes contrôles d'audit en Python (sans le bloc Indicateurs RH ni les modules IFC et Contre-calcul) : `pip install openpyxl`, puis `python dsn_audit.py DOSSIER_DSN --kit Kit_audit_social_v2.xlsx --code CLIENT-001`. Le mode d'emploi complet est dans [Mode_emploi_outil_DSN.md](Mode_emploi_outil_DSN.md).
@@ -92,7 +105,7 @@ python build.py            # sans kit
 python build.py --kit mon_kit.xlsx
 ```
 
-Les moteurs (`src/lecture_dsn_core.js`, `src/lecture_dsn_ifc.js`, `src/lecture_dsn_cotis.js`) fonctionnent aussi sous Node.js pour les tests.
+Les moteurs (`src/lecture_dsn_core.js`, `src/lecture_dsn_ifc.js`, `src/lecture_dsn_cotis.js`, `src/lecture_dsn_ts.js`) fonctionnent aussi sous Node.js pour les tests.
 
 ## Composants tiers
 

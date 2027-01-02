@@ -2,7 +2,7 @@
    Tout le traitement a lieu dans le navigateur : aucun fichier n'est envoyé. */
 (function (G) {
 "use strict";
-const VERSION = "1.6 bêta (décembre 2026)";
+const VERSION = "1.8 bêta (janvier 2027)";
 /* Paramètres par défaut : identiques au script Python dsn_audit.py */
 const DEFAUTS = {contingent: 220, majoration: 1.25, charges: 0.42, cddMax: 18, tpHebdo: 24, carence: 3, tolFin: 0,
   seuilFnal: 50, seuilCfp: 11, seuilVm: 11, initiales: true,
@@ -79,8 +79,8 @@ function lire(text) {
   return out;
 }
 function Declaration(path, recs) {
-  const D = {path, ent: {}, entete: {}, nb_decl: 0, bordereau: [], bordereaux: [], versements: [], individus: []};
-  let cur = null, base = null, remu = null; // base (78) et rémunération (51) en cours : portent les blocs enfants
+  const D = {path, ent: {}, entete: {}, nb_decl: 0, bordereau: [], bordereaux: [], versements: [], fiscal: [], individus: []};
+  let cur = null, base = null, remu = null, vers = null; // base (78), rémunération (51) et versement (50) en cours : portent les blocs enfants
   for (const [k, v] of recs) {
     const bloc = k.slice(8, 10), champ = k.slice(11, 14);
     if (k === "S20.G00.05.001") D.nb_decl++;
@@ -88,16 +88,18 @@ function Declaration(path, recs) {
     if (k.startsWith("S20") || bloc === "06" || bloc === "11") { if (!(k in D.ent)) D.ent[k] = v; continue; }
     if (bloc === "20" && k.startsWith("S21")) { if (champ === "001") D.versements.push({}); if (D.versements.length) D.versements[D.versements.length - 1][champ] = v; continue; }
     if (k.startsWith("S21.G00.22")) { if (champ === "001") D.bordereaux.push({champs: {}, lignes: []}); if (D.bordereaux.length) D.bordereaux[D.bordereaux.length - 1].champs[champ] = v; continue; }
+    if (k.startsWith("S21.G00.44")) { if (champ === "001" || !D.fiscal.length) D.fiscal.push({}); D.fiscal[D.fiscal.length - 1][champ] = v; continue; } // assujettissement fiscal
     if (bloc === "23") { if (champ === "001") { D.bordereau.push({}); if (D.bordereaux.length) D.bordereaux[D.bordereaux.length - 1].lignes.push(D.bordereau[D.bordereau.length - 1]); } if (D.bordereau.length) D.bordereau[D.bordereau.length - 1][champ] = v; continue; }
-    if (k === "S21.G00.30.001" || (bloc === "30" && cur === null)) { cur = {"30": {}, bases: []}; base = remu = null; D.individus.push(cur); }
+    if (k === "S21.G00.30.001" || (bloc === "30" && cur === null)) { cur = {"30": {}, bases: []}; base = remu = vers = null; D.individus.push(cur); }
     if (cur === null) continue;
     if (bloc === "30") cur["30"][champ] = v;
     else { const lst = cur[bloc] || (cur[bloc] = []); if (champ === "001" || !lst.length) {
         const b = {}; lst.push(b);
         // rattachements : 79 et 81 à leur base 78, 53 à sa rémunération 51 (les listes à plat restent inchangées)
-        if (bloc === "78") { base = {champs: b, composants: [], cotisations: []}; cur.bases.push(base); }
+        if (bloc === "78") { base = {champs: b, composants: [], cotisations: [], versement: vers}; cur.bases.push(base); }
         else if (bloc === "79" && base) base.composants.push(b);
         else if (bloc === "81" && base) base.cotisations.push(b);
+        else if (bloc === "50") { vers = b; base = remu = null; }
         else if (bloc === "51") { remu = b; b.activites = []; }
         else if (bloc === "53" && remu) remu.activites.push(b);
         else if (bloc === "40") base = remu = null;
