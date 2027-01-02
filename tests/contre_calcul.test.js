@@ -33,6 +33,14 @@ for (const [nom, e] of Object.entries(ERREURS)) test(`erreur injectée ${nom} : 
   assert.ok(C.ecarts.every(x => x.soc === e.soc && (!x.sal || x.sal === sal)), "autre salarié ou société signalé :\n" + court(C).join("\n"));
 });
 
+test("maladie : taux de l'année, taux particulier non contrôlé, DSN 2026 à 13 %", () => {
+  const m = (f, x) => lancer(f.map(y => ({...y, texte: x(y.texte)}))).C, taux = C => C.ecarts.filter(e => e.code === "075").length;
+  const A = generer().filter(f => f.path.startsWith("ALPHA")), en26 = t => t.replace(/(\d{4})2027'/g, "$12026'"), a13 = t => t.replace(/'5\.93'/g, "'6.00'");
+  assert.equal(taux(m(A, en26)), taux(m(A, a13))); assert.ok(taux(m(A, a13)) > 0); // 12,93 % en 2026 ou 13 % en 2027 : même anomalie
+  assert.equal(taux(m(A, t => en26(a13(t)))), 0); assert.equal(taux(m(A, t => t)), 0);
+  const p = m(A, t => t.replace(/'5\.93'/g, "'5.13'")); assert.equal(taux(p), 0); assert.ok([...p.stats.taux.non.keys()].some(k => /particulier/.test(k)));
+});
+
 test("toutes les erreurs ensemble : chacune reste visible", () => {
   const {C} = lancer(generer({erreurs: Object.keys(ERREURS)}));
   for (const [nom, e] of Object.entries(ERREURS)) assert.ok(C.ecarts.some(x => x.controle === e.controle && x.code === e.code && x.soc === e.soc && x.mois[1] === e.mois), nom);

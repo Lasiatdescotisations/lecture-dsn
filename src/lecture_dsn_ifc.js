@@ -19,7 +19,7 @@ const HYP = {
   taux: 3.5,               // taux d'actualisation, % : à justifier à la date d'arrêté
   progression: 2.0,        // progression annuelle des salaires, %
   charges: 45,             // charges patronales sur l'indemnité, % (départ volontaire)
-  chargesMise: 30,         // contribution patronale de 30 % (mise à la retraite)
+  chargesMise: 40,         // contribution patronale (mise à la retraite) : 40 % depuis le 31 décembre 2025, CSS L137-12
   attribution: "lineaire", // "lineaire" | "ifric"
   ccn: true,               // barème conventionnel s'il est plus favorable
   anc86: true,             // ancienneté déclarée en DSN (bloc 86, type 07) si plus élevée
@@ -174,7 +174,7 @@ function hypLignes(E) {
     ["Mode de départ", H.mode === "mise" ? "Mise à la retraite à l'initiative de l'employeur" : "Départ volontaire du salarié"],
     ["Âge de départ", `${H.ageNC} ans (non-cadres) · ${H.ageC} ans (cadres)`], ["Taux d'actualisation", pct(H.taux)],
     ["Progression des salaires", pct(H.progression) + " par an"],
-    ["Charges patronales", pct(H.mode === "mise" ? H.chargesMise : H.charges) + (H.mode === "mise" ? " (contribution patronale spécifique)" : "")],
+    ["Charges patronales", pct(H.mode === "mise" ? H.chargesMise : H.charges) + (H.mode === "mise" ? " (contribution patronale spécifique, CSS L137-12). Mises à la retraite depuis le 1er janvier 2027 : elle porte sur la part jusqu'à un plafond annuel (48 900 € en 2027), le reste est soumis aux cotisations" : "")],
     ["Rotation du personnel", H.turnover.map(([m, t], i) => (i ? "≤ " + m : "≤ " + m) + " ans : " + pct(t)).join(" ; ").replace(/≤ 200 ans/, "au-delà")],
     ["Mortalité", H.mortalite ? INSEE.nom : "Non prise en compte"],
     ["Barème", H.ccn ? "Légal, ou conventionnel s'il est plus favorable (IDCC 0016, 0573, 1405 intégrés)" : "Légal uniquement"],

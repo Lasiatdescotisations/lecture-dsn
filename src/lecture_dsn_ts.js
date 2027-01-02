@@ -1,14 +1,18 @@
 /* Taxe sur les salaires à partir des DSN de l'année — module en test.
    Base reconstituée salarié par salarié, liquidation selon les lignes du formulaire 2502-SD, comparaison avec ce que la DSN déclare.
-   Tout le calcul a lieu dans le navigateur. Textes lus sur Légifrance le 1er janvier 2027. */
+   Tout le calcul a lieu dans le navigateur. Textes lus sur Légifrance les 1er et 2 janvier 2027. */
 (function (G) {
 "use strict";
-/* Seuils : CGI art. 231, 2 bis. Abattement : CGI art. 1679 A. Le numéro Cerfa 2026 est déduit de la série (*18 pour 2018, *25 pour 2025), pas encore lu. */
+/* Seuils : CGI art. 231, 2 bis. Abattement : CGI art. 1679 A.
+   2027 : calculés par l'outil, les articles du CGI portant encore les montants 2026. Ils suivent la limite de la 1re tranche de l'impôt
+   sur le revenu, portée de 11 600 à 11 855 € par l'article 2 de la loi n° 2026-1330 du 30 décembre 2026 (JORFTEXT000055398620) :
+   seuils arrondis à l'euro supérieur, abattement à l'euro le plus proche. Le numéro Cerfa 2026 est déduit de la série (*18 pour 2018, *25 pour 2025), pas encore lu. */
 const BAREMES = {
   2024: {s1: 8985, s2: 17936, abattement: 23616, cerfa: "11824*24"},
   2025: {s1: 9147, s2: 18259, abattement: 24041, cerfa: "11824*25"},
-  2026: {s1: 9229, s2: 18423, abattement: 24256, cerfa: "11824*26 (à confirmer)"}};
-const DERNIER = 2026;
+  2026: {s1: 9229, s2: 18423, abattement: 24256, cerfa: "11824*26 (à confirmer)"},
+  2027: {s1: 9432, s2: 18828, abattement: 24789, cerfa: "11824*27 (à confirmer)", calcule: true}};
+const DERNIER = 2027;
 const PMSS = {2024: 3864, 2025: 3925, 2026: 4005, 2027: 4075};
 /* SMIC mensuel brut, 35 h : [aaaamm d'effet, montant] */
 const SMIC = [[202401, 1766.92], [202411, 1801.80], [202601, 1823.03], [202606, 1867.02], [202612, 1897.35]];
@@ -20,6 +24,7 @@ const DEFAUT = {mode: "total", rapport: 100, caExo: null, caTotal: null, abattem
   periode: "an", methode: "mois", decotePeriode: false, excedent: 0, abattementUtilise: null};
 const SRC = [
   ["Assiette, taux, seuils", "CGI, art. 231 (1, 2 bis et 5) : base de la CSG sur les revenus d'activité, sans la réduction de 1,75 % pour frais professionnels"],
+  ["Seuils et abattement 2027", "CGI, art. 231, 2 bis et 1679 A, indexés sur la limite de la 1re tranche de l'impôt sur le revenu : 11 855 € / 11 600 € (loi n° 2026-1330 du 30 décembre 2026, art. 2). Montants calculés par l'outil, à relire sur le BOFiP"],
   ["Année de rattachement", "CGI, art. 231 et annexe III, art. 51 et 369 : rémunérations payées dans l'année civile. L'outil retient la date de versement (S21.G00.50.001)"],
   ["Seuils annuels entiers", "CGI, annexe II, art. 143 : régularisation sur la rémunération allouée au cours de l'année civile, sans réduction pour une présence partielle"],
   ["Rapport d'assujettissement", "CGI, art. 231, 1 et annexe III, art. 51 : recettes de l'année précédente n'ouvrant pas droit à déduction de la TVA / recettes totales"],
@@ -177,6 +182,7 @@ function calculer(A, ident, retenir, siren, annee, P0) {
   if (hors) alerte("info", `${hors} ligne(s) de paie versée(s) hors de ${annee}, non retenue(s) : la taxe suit la date de paiement. Avec un décalage de paie, la DSN de décembre ${annee - 1} est aussi nécessaire.`);
   if (L.some(x => x.sansDate)) alerte("vérifier", "Date de versement absente pour certaines lignes : mois de la DSN retenu.");
   if (!ref) alerte("bloquant", `Barème ${annee} absent de l'outil : seuils ${DERNIER} repris à titre provisoire, à remplacer dans les réglages.`);
+  if (ref && ref.calcule) alerte("info", `Seuils ${annee} calculés à partir de la loi de finances, pas encore repris par l'administration : à relire sur le BOFiP.`);
   const ec = ecartees.filter(([p]) => (A.decls.find(d => d.path === p) || {}).siren === siren); ec.forEach(([p, r]) => alerte("vérifier", `Fichier écarté, ${p} : ${r}`));
   const nsc = salaries.filter(s => !s.exclu && s.lignes.some(x => x.nature === "Sans base CSG")).length; if (nsc) alerte("vérifier", `${nsc} salarié(s) avec au moins un mois sans base CSG : le brut a été retenu.`);
   if (salaries.some(s => s.lignes.some(x => x.apprenti))) alerte("vérifier", `Apprentis ${appExo ? "exonérés" : "taxés sur le brut moins 11 % du SMIC"}` + (P.apprentis === "auto" ? ` : effectif moyen lu ${eur(effectif, 1)} hors apprentis, seuil de 10 salariés` : " (choix manuel)"));
@@ -254,6 +260,7 @@ function calculerPeriode(A, ident, retenir, siren, annee, P0, per) {
   if (cumul && !cumulOk) alerte("bloquant", `Le calcul cumulé part de janvier : aucune paie versée en ${liste(avantManque)}. Ajoutez ces DSN ou choisissez le calcul mois par mois.`);
   if (P.abattement && !cumulOk && nb(P.abattementUtilise) === null) alerte("bloquant", `Abattement déjà utilisé inconnu : aucune paie versée en ${liste(avantManque)}. Saisissez-le dans les réglages, ou ajoutez ces DSN.`);
   if (!ref) alerte("vérifier", `Barème ${annee} absent de l'outil : seuils ${DERNIER} repris à titre provisoire. La différence se régularise sur la déclaration annuelle ; les seuils se modifient dans les réglages.`);
+  if (ref && ref.calcule) alerte("info", `Seuils ${annee} calculés à partir de la loi de finances, pas encore repris par l'administration : à relire sur le BOFiP.`);
   if (L.some(x => dans(x.paye[1]) && x.sansDate)) alerte("vérifier", "Date de versement absente pour certaines lignes : mois de la DSN retenu.");
   ecartees.filter(([p]) => (A.decls.find(d => d.path === p) || {}).siren === siren).forEach(([p, r]) => alerte("vérifier", `Fichier écarté, ${p} : ${r}`));
   const nsc = salaries.filter(s => !s.exclu && s.lignes.some(x => dans(x.paye[1]) && x.nature === "Sans base CSG")).length; if (nsc) alerte("vérifier", `${nsc} salarié(s) sans base CSG : le brut a été retenu.`);

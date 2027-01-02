@@ -52,17 +52,17 @@ L'onglet « Contre-calcul » confronte la DSN à elle-même, salarié par salari
 | Assiette × taux | Montant déclaré et assiette × taux, pour chaque cotisation qui porte les trois données | 81.003, .004, .007 |
 | Bordereau | Somme des lignes individuelles et lignes du bordereau : bases 02 et 03, réduction générale, versement mobilité par commune, FNAL, chômage, AGS, CFP, dialogue social, taxe d'apprentissage, CSG | 22, 23, 78, 81 |
 | Plafonnement | Base plafonnée et plafond réduit aux jours d'emploi, au mois ou en régularisation progressive ; temps partiel selon le choix déclaré | 78 (02, 03), 53 (unité 40), 40.012, .013, .084 |
-| Taux | FNAL et CFP comparés aux taux légaux, au bordereau et à l'effectif ; versement mobilité comparé au taux du CTP 900 | 81.007, 23.003 |
+| Taux | Maladie (075 + 907) comparée au taux de l'année ; FNAL et CFP comparés aux taux légaux, au bordereau et à l'effectif ; versement mobilité comparé au taux du CTP 900 | 81.007, 23.003 |
 
 - Deux niveaux : « erreur certaine » et « à vérifier ». Une donnée absente donne « non contrôlé », jamais zéro.
 - Les cotisations Agirc-Arrco, la prévoyance, les réductions et les exonérations sont hors du contrôle assiette × taux : la norme n'y demande pas de taux, et des logiciels y écrivent 0.00.
 - Les régularisations de périodes antérieures et les déclarations remplacées sont écartées et comptées. Un fichier qui contient plusieurs déclarations est écarté de ce module.
-- Plafonds intégrés : 2024 à 2027 (4 075 € par mois en 2027).
+- Plafonds et taux maladie patronal intégrés : 2024 à 2027 (4 075 € par mois et 12,93 % en 2027).
 
 ### Tests et DSN fictives
 
 ```
-node outils/generer_dsn_fictives.js DOSSIER                  # 3 sociétés, 3 mois, 10 erreurs injectées
+node outils/generer_dsn_fictives.js DOSSIER                  # 3 sociétés, 3 mois, 11 erreurs injectées
 node outils/generer_dsn_fictives.js DOSSIER --sans-erreurs
 node --test tests/*.test.js
 ```
@@ -78,7 +78,7 @@ L'onglet « Taxe sur les salaires » recalcule la taxe à partir des DSN dont la
 - Réglages : rapport d'assujettissement saisi ou calculé sur les recettes, abattement de l'article 1679 A, apprentis, acomptes, seuils.
 - Une coche par salarié pour l'exclure, et un ajustement de sa base. Ces choix ne sont pas enregistrés.
 - Sorties : classeur Excel en formules (lignes du 2502-SD, paramètres, salariés, détail mensuel, contrôles) et PDF des lignes. Le PDF n'est pas l'imprimé officiel.
-- Barèmes intégrés : salaires 2024 à 2026. Non traités : secteurs d'activité distincts, exonérations propres à certains employeurs.
+- Barèmes intégrés : salaires 2024 à 2027. Ceux de 2027 sont calculés d'après la loi de finances, à relire sur le BOFiP. Non traités : secteurs d'activité distincts, exonérations propres à certains employeurs.
 
 `node outils/generer_dsn_ts.js DOSSIER` écrit une année fictive de DSN pour essayer le module.
 

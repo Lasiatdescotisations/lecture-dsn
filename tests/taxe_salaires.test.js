@@ -21,6 +21,13 @@ test("franchise et décote aux bornes, abattement, solde et excédent", () => {
   let F = I(30000, {acomptes: 25000}); assert.deepEqual([F.P, F.Q], [5000, 0]);
   F = I(30000, {acomptes: 31000, soldeVerse: 500, rembDemande: 200}); assert.deepEqual([F.P, F.Q], [0, 1300]);
 });
+test("barèmes 2026 et 2027 : indexation sur la 1re tranche de l'impôt sur le revenu", () => {
+  const index = (a, x, y) => [Math.ceil(a.s1 * y / x - 1e-9), Math.ceil(a.s2 * y / x - 1e-9), Math.round(a.abattement * y / x)], v = a => [a.s1, a.s2, a.abattement], B = TS.BAREMES;
+  assert.deepEqual(index(B[2025], 11497, 11600), v(B[2026])); // même règle vérifiée sur les montants publiés de 2026
+  assert.deepEqual(index(B[2026], 11600, 11855), v(B[2027]));
+  const C = lancer({annee: 2027}, {}, 2027), D = lancer({annee: 2027}, {periode: "M1"}, 2027), t = sal(C, "T04");
+  assert.equal(C.b.abattement, 24789); assert.deepEqual([D.b.m1, D.b.m2], [786, 1569]); assert.ok(Math.abs(t.b1 - (18000 - 9432)) < 0.1);
+});
 test("rapport d'assujettissement : table de 10 à 20 %, entier inférieur, saisies invalides", () => {
   const h = r => TS.rapport({mode: "rapport", rapport: r}).H;
   assert.deepEqual([0, 10, 10.9, 11, 15, 19.99, 20, 20.5, 82.7, 100].map(h), [0, 0, 0, 2, 10, 18, 20, 20, 82, 100]);
@@ -47,7 +54,8 @@ test("exclusion par coche et ajustement", () => {
 });
 test("date de paiement : paie décalée, mois manquants, année sans barème", () => {
   const C = lancer({decalage: true}); assert.deepEqual(C.mois, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); assert.ok(C.alertes.some(a => a.niveau === "bloquant" && /01\/2026/.test(a.texte)));
-  const D = lancer({decalage: true}, {}, 2027); assert.deepEqual(D.mois, [1]); assert.ok(D.alertes.some(a => a.niveau === "bloquant" && /Barème 2027/.test(a.texte)));
+  const D = lancer({decalage: true}, {}, 2027); assert.deepEqual(D.mois, [1]); assert.equal(D.b.s1, 9432); assert.ok(D.alertes.some(a => a.niveau === "info" && /Seuils 2027 calculés/.test(a.texte)));
+  const E = lancer({annee: 2028}, {}, 2028); assert.ok(E.alertes.some(a => a.niveau === "bloquant" && /Barème 2028/.test(a.texte)));
 });
 test("comparaison avec la DSN : code 91 et bloc 44", () => {
   let C = lancer({erreur91: true}); assert.ok(Math.abs(sal(C, "T01").ecart + 420) < 0.1); assert.ok(sal(C, "T01").remarques.some(r => /déclarée différente/.test(r)));
