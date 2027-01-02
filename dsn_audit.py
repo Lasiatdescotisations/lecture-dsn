@@ -26,7 +26,7 @@ try:
 except ImportError:
     sys.exit("Module openpyxl manquant : lancer « pip install openpyxl ».")
 
-VERSION = "1.0 (décembre 2026)"
+VERSION = "1.1 (janvier 2027)"
 
 # ----------------------------------------------------------------- libellés
 MOTIF_CDD = {"01": "Remplacement d'un salarié absent", "02": "Accroissement temporaire d'activité",
@@ -113,7 +113,7 @@ class Declaration:
             dt.date(self.mois[0], self.mois[1], 28) if self.mois else None)
         self.siren = self.ent.get("S21.G00.06.001", "?")
         self.nic = self.ent.get("S21.G00.11.001", "")
-        self.ape = self.ent.get("S21.G00.06.003", "")
+        self.ape = self.ent.get("S21.G00.06.003", "")  # supprimée en norme P27V01 (janvier 2027)
         self.idcc = self.ent.get("S21.G00.06.015", "") or self.ent.get("S21.G00.11.022", "")
         self.nature_decl = self.ent.get("S20.G00.05.001", "")
 
@@ -181,7 +181,7 @@ def analyser(dossier, nominatif, contingent):
                     unite=c.get("011"), quot=num(c.get("013")), quot_ref=num(c.get("012")), modal=c.get("014"),
                     idcc=c.get("017"), motif=c.get("021"), classif=c.get("041"), emploi=c.get("006"),
                     risque=c.get("040"), at=c.get("043"), brut=brut, base=s51("010"),
-                    hs_h=s51("017", "012"), hs_m=s51("017"),
+                    hs_h=s51("017", "012"), hs_m=s51("017"), hs_x=s51("036", "012"),
                     fins=[(date(x.get("001", "")), x.get("002")) for x in r62],
                     ifc=sum(num(x.get("002")) for x in r52 if x.get("001") == "004")))
     return dict(decls=decls, doublons=doublons, ignores=ignores, code_soc=code_soc, lignes=lignes,
@@ -209,7 +209,7 @@ def societes(A):
         vm_t = sorted(t for t in ctps.get(CTP_VM, set()) if t and t != "0.00")
         vm = "Oui" if CTP_VM in ctps else "Non"
         at = [k for k, _ in A["taux_at"][soc].most_common() if k]
-        out.append(dict(soc=soc, siren=siren, ape=ds[0].ape, idcc=sorted({d.idcc for d in ds}),
+        out.append(dict(soc=soc, siren=siren, ape=next((d.ape for d in sorted(ds, key=lambda d: d.mois or (0, 0), reverse=True) if d.ape), ""), idcc=sorted({d.idcc for d in ds}),
                         etabs=sorted({d.nic for d in ds}), mois=mois, eff=eff,
                         eff_moy=round(sum(eff) / len(eff), 1) if eff else 0,
                         fnal=fnal, cfp=cfp, vm=vm, vm_taux=", ".join(t.replace(".", ",") + " %" for t in vm_t),
@@ -224,19 +224,20 @@ def attendu(eff):
 def tests(A):
     L = A["lignes"]; R = {}
     # T1 heures supplémentaires : cumul annuel
-    hs = collections.defaultdict(lambda: [0.0, 0.0, set(), None, None])
+    # cumul par année civile ; type 036 (norme 2027) compté à part
+    hs = collections.defaultdict(lambda: [0.0, 0.0, set(), None, 0.0])
     for l in L:
-        if l["hs_h"] or l["hs_m"]:
-            k = (l["soc"], l["nir"])
-            h = hs[k]; h[0] += l["hs_h"]; h[1] += l["hs_m"]; h[2].add(l["mois"]); h[3] = l["sal"]; h[4] = l["mois"][0]
+        if l["hs_h"] or l["hs_m"] or l["hs_x"]:
+            k = (l["soc"], l["nir"], l["mois"][0])
+            h = hs[k]; h[0] += l["hs_h"]; h[1] += l["hs_m"]; h[2].add(l["mois"]); h[3] = l["sal"]; h[4] += l["hs_x"]
     nb_mois = {}
     for l in L:
-        nb_mois.setdefault(l["soc"], set()).add(l["mois"])
+        nb_mois.setdefault((l["soc"], l["mois"][0]), set()).add(l["mois"])
     rows = []
-    for (soc, nir), (hh, mm, ms, sal, an) in hs.items():
-        n = len(nb_mois[soc]); proj = hh * 12 / n if n else hh
+    for (soc, nir, an), (hh, mm, ms, sal, hx) in hs.items():
+        n = len(nb_mois[(soc, an)]); proj = hh * 12 / n if n else hh
         taux_hs = mm / hh if hh else 0
-        rows.append(dict(soc=soc, sal=sal, heures=round(hh, 2), montant=round(mm, 2), mois_hs=len(ms),
+        rows.append(dict(soc=soc, sal=sal, nir=nir, annee=an, heures_036=round(hx, 2), heures=round(hh, 2), montant=round(mm, 2), mois_hs=len(ms),
                          mois_couverts=n, projection=round(proj, 1),
                          depassement=round(max(0, hh - A["contingent"]), 2),
                          depassement_proj=round(max(0, proj - A["contingent"]), 1),
@@ -329,6 +330,10 @@ def tests(A):
 # ----------------------------------------------------------------- écriture
 H = Font(bold=True, color="FFFFFF"); HF = PatternFill("solid", fgColor="1F3A5F"); WR = Alignment(wrap_text=True, vertical="top")
 
+def uniq(hs):
+    """Nombre de salariés distincts (une ligne HS par année civile)."""
+    return len({(h["soc"], h["nir"]) for h in hs})
+
 def feuille(wb, nom, entetes, lignes, largeurs=None, note=None):
     ws = wb.create_sheet(nom[:31])
     r0 = 1
@@ -352,7 +357,7 @@ def ecrire_tests(A, S, R, chemin, code):
     rel = lambda p: os.path.relpath(p, A.get("dossier", os.path.dirname(p)))
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Synthèse"
     c = A["contingent"]
-    hs_dep = [h for h in R["HS"] if h["depassement"] > 0]
+    hs_dep = [h for h in R["HS"] if h["depassement"] > 0]; hs_x = round(sum(h["heures_036"] for h in R["HS"]), 2)
     cdd_al = [x for x in R["CDD"] if x["alerte"]]
     lignes = [
         ("Outil", f"dsn_audit.py {VERSION}"), ("Client", code), ("Date d'exécution", dt.date.today().strftime("%d/%m/%Y")),
@@ -362,8 +367,9 @@ def ecrire_tests(A, S, R, chemin, code):
                     f"{max(d.mois for d in A['decls'])[1]:02d}/{max(d.mois for d in A['decls'])[0]}"),
         ("", ""),
         ("Test", "Résultat"),
-        ("C312 Heures supplémentaires", f"{len(hs_dep)} salariés au-delà de {c} h ; {round(sum(h['depassement'] for h in hs_dep))} h au-delà ; "
-                                        f"{sum(1 for h in R['HS'] if h['depassement_proj'] > 0)} au-delà en projection annuelle"),
+        ("C312 Heures supplémentaires", f"{uniq(hs_dep)} salariés au-delà de {c} h ; {round(sum(h['depassement'] for h in hs_dep))} h au-delà ; "
+                                        f"{uniq([h for h in R['HS'] if h['depassement_proj'] > 0])} au-delà en projection annuelle"
+                                        + (f" ; {hs_x} h déclarées en type 036, non ajoutées au cumul" if hs_x else "")),
         ("C304 / C305 CDD", f"{len(R['CDD'])} CDD distincts ; {len(cdd_al)} avec alerte"),
         ("C306 Temps partiel < 24 h", f"{len(R['TP'])} salariés"),
         ("C204 Mineurs", f"{len(R['Mineurs'])} salariés"),
@@ -392,11 +398,12 @@ def ecrire_tests(A, S, R, chemin, code):
              for k, v in sorted(A["mensuel"].items(), key=lambda x: (x[0][0], x[0][3]))], [14, 11, 7, 9],
             "C418 : total brut et versements par mois et par établissement, à rapprocher du journal de paie et de la comptabilité.")
     feuille(wb, "HS", ["Société", "Salarié", "Heures sup. cumulées", "Montant (€)", "Mois avec HS", "Mois couverts",
-                       "Projection 12 mois (h)", f"Au-delà de {c} h", "Au-delà en projection", "Taux de base estimé (€/h)"],
+                       "Projection 12 mois (h)", f"Au-delà de {c} h", "Au-delà en projection", "Taux de base estimé (€/h)",
+                       "Année", "Heures type 036 (à part)"],
             [[h["soc"], h["sal"], h["heures"], h["montant"], h["mois_hs"], h["mois_couverts"], h["projection"],
-              h["depassement"], h["depassement_proj"], h["taux_base_estime"]] for h in R["HS"]],
-            [14, 22, 12, 12, 8, 8, 12, 12, 12, 12],
-            f"C312 : rubrique S21.G00.51.011 = 017. Contingent retenu : {c} h. Taux de base estimé = montant des HS / heures / 1,25.")
+              h["depassement"], h["depassement_proj"], h["taux_base_estime"], h["annee"], h["heures_036"] or None] for h in R["HS"]],
+            [14, 22, 12, 12, 8, 8, 12, 12, 12, 12, 8, 14],
+            f"C312 : rubrique S21.G00.51.011 = 017, cumul par année civile. Le type 036 (norme 2027, heures exclues des réductions de cotisations) est compté à part : vérifier qu'il n'est pas déjà inclus dans le 017. Contingent retenu : {c} h. Taux de base estimé = montant des HS / heures / 1,25.")
     feuille(wb, "CDD", ["Société", "Salarié", "Début", "Fin prévue", "Fin réelle", "Durée (mois)", "Motif", "Libellé du motif",
                         "Dispositif", "Emploi", "Alertes"],
             [[x["soc"], x["sal"], x["debut"], x["fin_prev"], x["fin_reelle"], x["duree"], x["motif"],
@@ -440,7 +447,7 @@ def remplir_kit(kit, chemin, A, S, R, code):
         E.cell(r, 21, s["fnal"]); E.cell(r, 22, s["cfp"]); E.cell(r, 23, s["vm"])
         E.cell(r, 24, s["at"][0] if s["at"] else None)
         E.cell(r, 27, "Effectif = salariés en fin de mois selon la DSN : remplacer par l'effectif moyen légal N-1. "
-                      "Saisir les 1res années de seuil." + (f" Autres taux AT : {', '.join(s['at'][1:])}" if len(s["at"]) > 1 else ""))
+                      "Saisir les 1res années de seuil." + ("" if s["ape"] else " Code APE absent : rubrique supprimée des DSN à partir de janvier 2027, à relever sur sirene.gouv.fr.") + (f" Autres taux AT : {', '.join(s['at'][1:])}" if len(s["at"]) > 1 else ""))
     C = wb["Contrôles"]
     row = {C.cell(r, 1).value: r for r in range(8, 200) if C.cell(r, 1).value}
     c = A["contingent"]; hs_dep = [h for h in R["HS"] if h["depassement"] > 0]
@@ -448,7 +455,7 @@ def remplir_kit(kit, chemin, A, S, R, code):
         if cid in row:
             C.cell(row[cid], 13, resultat); C.cell(row[cid], 14, "Tests_DSN"); C.cell(row[cid], 15, commentaire)
     res("C312", "Non conforme" if hs_dep else "Conforme",
-        f"{len(hs_dep)} salariés au-delà de {c} h ({round(sum(h['depassement'] for h in hs_dep))} h). Contrôler l'accord sur le contingent et les repos." if hs_dep
+        f"{uniq(hs_dep)} salariés au-delà de {c} h ({round(sum(h['depassement'] for h in hs_dep))} h). Contrôler l'accord sur le contingent et les repos." if hs_dep
         else f"Aucun salarié au-delà de {c} h sur la période")
     cdd_al = [x for x in R["CDD"] if x["alerte"]]
     acc = collections.Counter(x["soc"] for x in R["CDD"] if x["motif"] == "02")
@@ -473,23 +480,23 @@ def remplir_kit(kit, chemin, A, S, R, code):
         n += 1
         val = sum(h["depassement"] * (h["taux_base_estime"] or 0) for h in hs_dep)
         K.cell(5 + n, 2, "C312"); K.cell(5 + n, 4, f"Contingent de {c} h dépassé sans contrepartie en repos visible ({round(sum(h['depassement'] for h in hs_dep))} h au-delà)")
-        K.cell(5 + n, 5, f"{len(hs_dep)} salariés (détail n° {n})"); K.cell(5 + n, 6, "Rappel de salaire"); K.cell(5 + n, 7, "Critique")
+        K.cell(5 + n, 5, f"{uniq(hs_dep)} salariés (détail n° {n})"); K.cell(5 + n, 6, "Rappel de salaire"); K.cell(5 + n, 7, "Critique")
         K.cell(5 + n, 14, round(val * (1 + (m["B18"].value or 0.42)), 0))
         K.cell(5 + n, 16, "Vérifier l'accord fixant le contingent ; à défaut, ouvrir les repos (100 % au-delà de 20 salariés) et consulter le CSE")
         K.cell(5 + n, 19, "À traiter")
         for i, h in enumerate(hs_dep):
             r = 5 + i
             for col, v in zip((1, 2, 3, 4, 5, 6, 8), (n, h["soc"], h["sal"].split(" ")[0] + " " + h["sal"].split(" ")[1],
-                                                     "Période DSN", h["depassement"], h["taux_base_estime"],
+                                                     f"Année {h['annee']}", h["depassement"], h["taux_base_estime"],
                                                      "Heures au-delà du contingent × taux de base estimé (repos à 100 %)")):
                 D.cell(r, col, v)
     wb.save(chemin)
 
 # ----------------------------------------------------------------- main
 def main():
-    ap = argparse.ArgumentParser(description="Tests d'audit social à partir des DSN (kit v2).")
+    ap = argparse.ArgumentParser(description="Tests d'audit social à partir des DSN (kit v2.1).")
     ap.add_argument("dossier", help="Dossier contenant les DSN au format texte (sous-dossiers inclus)")
-    ap.add_argument("--kit", help="Chemin du Kit_audit_social_v2.xlsx à préremplir")
+    ap.add_argument("--kit", help="Chemin du Kit_audit_social_v2.1.xlsx à préremplir")
     ap.add_argument("--sortie", default=".", help="Dossier où écrire les résultats (défaut : dossier courant)")
     ap.add_argument("--code", default="CLIENT-001", help="Code client (pas de nom en clair)")
     ap.add_argument("--contingent", type=float, default=220, help="Contingent annuel d'heures supplémentaires (défaut 220)")

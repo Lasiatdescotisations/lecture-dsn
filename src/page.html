@@ -224,7 +224,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
 </div>
 
 <div id="v-ifc" hidden>
-  <div class="note-test"><b>Module en test.</b> Évaluation des indemnités de fin de carrière par la méthode des unités de crédit projetées (ANC 2013-02, IAS 19). Les barèmes conventionnels intégrés (IDCC 0016, 0573, 1405) sont repris de résumés publics : vérifiez-les sur Légifrance. Le résultat est un document de travail.</div>
+  <div class="note-test"><b>Module en test.</b> Évaluation des indemnités de fin de carrière par la méthode des unités de crédit projetées (ANC 2013-02, IAS 19). Les barèmes conventionnels intégrés (IDCC 0016, 0573, 1405) ont été vérifiés sur Légifrance le 2 janvier 2027, sans leurs clauses particulières. Le résultat est un document de travail.</div>
   <div class="grid">
   <div class="col">
     <section class="card" id="ifcWait">
@@ -242,7 +242,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
         <label class="f"><span>Taux d'actualisation</span><span class="unit"><input type="number" step="0.05" min="0" id="hTaux"><em>% par an</em></span><span class="def">À justifier à la date d'arrêté, par exemple sur un indice d'obligations d'entreprises notées AA.</span></label>
         <label class="f"><span>Progression des salaires</span><span class="unit"><input type="number" step="0.1" min="0" id="hProg"><em>% par an</em></span><span class="def">Inflation et évolution de carrière.</span></label>
         <label class="f"><span>Charges, départ volontaire</span><span class="unit"><input type="number" step="1" min="0" id="hCh"><em>%</em></span><span class="def">L'indemnité est soumise aux cotisations comme un salaire.</span></label>
-        <label class="f"><span>Charges, mise à la retraite</span><span class="unit"><input type="number" step="1" min="0" id="hChM"><em>%</em></span><span class="def">Contribution patronale spécifique de 30 %.</span></label>
+        <label class="f"><span>Charges, mise à la retraite</span><span class="unit"><input type="number" step="1" min="0" id="hChM"><em>%</em></span><span class="def">Contribution patronale spécifique : 40 % depuis 2026 (30 % avant).</span></label>
         <label class="f"><span>Attribution des droits</span><select id="hAttr"><option value="lineaire">Linéaire sur toute l'ancienneté</option><option value="ifric">Derniers droits plafonnés (IFRIC 2021)</option></select><span class="def">L'option IFRIC n'étale les droits que sur les années qui les font naître ; l'ANC l'admet depuis 2021.</span></label>
       </div>
       <div style="display:grid;gap:10px;margin-top:14px">
@@ -314,6 +314,12 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
       <li>L'effectif utilisé est le nombre de salariés présents en fin de mois, hors mandataires, et non l'effectif moyen au sens de la sécurité sociale.</li>
       <li>Une alerte n'est pas un constat : chaque ligne se vérifie sur pièces.</li>
     </ul>
+    <h3>DSN 2026 et 2027</h3>
+    <ul>
+      <li>La page lit les deux normes (P26V01 et P27V01). Le contingent d'heures supplémentaires se calcule par année civile, même si les fichiers couvrent deux années.</li>
+      <li>Le code APE n'est plus déclaré à partir de janvier 2027. Si aucune DSN de 2026 n'est déposée, relevez-le sur sirene.gouv.fr (nomenclature NAF 2025).</li>
+      <li>Les aménagements du temps de travail (bloc 75, nouveau en 2027) ne sont pas exploités : les ETP des salariés concernés, par exemple en congé parental à temps partiel, peuvent être surestimés.</li>
+    </ul>
     <h3>Indicateurs RH (en supplément)</h3>
     <ul>
       <li>Trois options à cocher, désactivées par défaut : effectifs et mouvements, absentéisme, cohérence de la DSN. Elles ajoutent des onglets « RH » et « Cohérence DSN » au classeur de tests, sans changer le kit prérempli.</li>
@@ -325,7 +331,7 @@ input[type=date]{background:var(--surface);border:1px solid var(--line-2);border
     <ul>
       <li>Population : salariés en CDI présents à la fin du dernier mois déclaré, hors alternance. Salaire de référence : le plus favorable entre la moyenne des mois disponibles et celle des 3 derniers mois.</li>
       <li>Méthode des unités de crédit projetées : indemnité au départ × survie × présence × actualisation × droits acquis, majorée des charges.</li>
-      <li>Barème légal, ou conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405, sans leurs clauses particulières. À vérifier sur Légifrance.</li>
+      <li>Barème légal, ou conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405, sans leurs clauses particulières. Barèmes vérifiés sur Légifrance le 2 janvier 2027.</li>
       <li>Les mois absents des DSN (primes annuelles, 13e mois hors période) ne sont pas pris en compte.</li>
     </ul>
     <h3>Composants</h3>
@@ -385,7 +391,7 @@ function drawParams() {
   cards.push(`<section class="card"><h2>Confidentialité et kit</h2>
     <label class="chk"><input type="checkbox" id="pIni"${P.initiales ? " checked" : ""}><span><b>Afficher les initiales des salariés</b><span class="def">Décoché : seul l'identifiant de 4 caractères tiré du NIR apparaît dans les résultats.</span></span></label>
     <div style="margin-top:14px"><div class="bar"><button type="button" class="btn sm" id="pickKit">${HAS_KIT ? "Utiliser un autre kit" : "Choisir un kit d'audit à préremplir"}</button><button type="button" class="btn sm" id="noKit"${kitBytes ? "" : " hidden"}>${HAS_KIT ? "Revenir au kit intégré" : "Ne pas utiliser de kit"}</button></div>
-    <span class="def">${kitBytes ? "Kit utilisé : " + esc(kitLabel) : HAS_KIT ? "Kit d'audit social v2 intégré à la page." : "Aucun kit : seul le classeur de tests est produit. Le kit doit avoir le format du kit v2 (onglets Mission, Entités, Contrôles, Constats, Détail constats)."}</span><input type="file" id="inKit" accept=".xlsx" hidden></div></section>`);
+    <span class="def">${kitBytes ? "Kit utilisé : " + esc(kitLabel) : HAS_KIT ? "Kit d'audit social v2.1 (paramètres 2027) intégré à la page." : "Aucun kit : seul le classeur de tests est produit. Le kit doit avoir le format du kit v2 (onglets Mission, Entités, Contrôles, Constats, Détail constats)."}</span><input type="file" id="inKit" accept=".xlsx" hidden></div></section>`);
   $("pgrid").innerHTML = cards.join("");
   const mods = Object.keys(D).filter(k => k !== "tests" && P[k] !== D[k]).length + TESTS.concat(TESTS_RH).filter(t => P.tests[t[0]] !== D.tests[t[0]]).length;
   $("modCount").hidden = !mods; $("modCount").textContent = mods; $("modCount").title = mods + " réglage(s) modifié(s)";
@@ -475,7 +481,7 @@ $("go").onclick = async () => {
 function render(A, S, R, Y) {
   const c = P.contingent, T = P.tests, sans = Y.classif.reduce((a, x) => a + x[1], 0), tot = Y.classif.reduce((a, x) => a + x[2], 0);
   const L = [
-    ["hs", "Heures supplémentaires", Y.hs_sal ? "ko" : "ok", Y.hs_sal ? "Non conforme" : "Conforme", `${Y.hs_sal} salariés au-delà de ${c} h, soit ${Y.hs_h} h au-delà ; ${Y.hs_proj} au-delà en projection annuelle.`, Y.hs_sal],
+    ["hs", "Heures supplémentaires", Y.hs_sal ? "ko" : "ok", Y.hs_sal ? "Non conforme" : "Conforme", `${Y.hs_sal} salariés au-delà de ${c} h, soit ${Y.hs_h} h au-delà ; ${Y.hs_proj} au-delà en projection annuelle.${Y.hs_036 ? ` ${Y.hs_036} h déclarées en type 036 (norme 2027) sont à vérifier à part.` : ""}`, Y.hs_sal],
     ["cdd", "CDD", Y.cdd_al ? "w" : "ok", Y.cdd_al ? "À examiner" : "Conforme", `${Y.cdd} CDD distincts, dont ${Y.cdd_al} avec alerte.`, Y.cdd_al],
     ["tp", `Temps partiel sous ${fr(P.tpHebdo)} h`, Y.tp ? "w" : "ok", Y.tp ? "À examiner" : "Conforme", `${Y.tp} salarié(s).`, Y.tp],
     ["mineurs", "Mineurs", Y.mineurs ? "w" : "ok", Y.mineurs ? "À examiner" : "Conforme", `${Y.mineurs} salarié(s) de moins de 18 ans.`, Y.mineurs],
@@ -527,7 +533,7 @@ $("pPlus").onclick = () => { pShown += 80; drawPostes(); };
 /* ---------- Indemnités de fin de carrière ---------- */
 const IKEY = "lecture-dsn-ifc-v1", HD = IFC.HYP;
 let H = JSON.parse(JSON.stringify(HD)), ifcE = null, ifcS = null, iShown = 40, tovObs = null;
-try { const s = JSON.parse(localStorage.getItem(IKEY) || "null"); if (s) H = Object.assign(H, s); } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(IKEY) || "null"); if (s) { if (s.chargesMise === 30 && !s.v) s.chargesMise = HD.chargesMise; H = Object.assign(H, s, {v: 2}); } } catch (e) {}
 const isave = () => { try { localStorage.setItem(IKEY, JSON.stringify(H)); } catch (e) {} };
 const eur0 = v => Math.round(v).toLocaleString("fr-FR") + " €";
 const n1 = v => v.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
