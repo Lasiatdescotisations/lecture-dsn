@@ -43,7 +43,7 @@ function legalMise(N) { if (N < 8 / 12 - 1e-9) return 0; return 0.25 * Math.min(
 const CCN = {
   "0016": {nom: "Transports routiers et activités auxiliaires (IDCC 0016)",
     ref: "Annexes I à III (art. 11 quinquies, 17 ter, 21 ter) ; annexe IV ingénieurs et cadres (art. 18)",
-    note: "Même barème pour le départ volontaire et la mise à la retraite. Cadres : pourcentage de la rémunération annuelle, sans les minima et maxima par groupe.",
+    note: "Même barème pour le départ volontaire et la mise à la retraite. Cadres : pourcentage de la rémunération annuelle, sans les minima et maxima par groupe. Transport routier de voyageurs : 3 mois après 30 ans et 3,5 mois après 35 ans (cadres : 27 % après 35 ans), non appliqués automatiquement.",
     f: (N, c, mode) => { const y = Math.floor(N + 1e-9);
       if (c === "Cadre") return y >= 30 ? 3 : y >= 25 ? 2.52 : y >= 20 ? 2.04 : y >= 15 ? 1.2 : y >= 10 ? 0.54 : 0;
       return y >= 30 ? 2.5 : y >= 25 ? 2 : y >= 20 ? 1.5 : y >= 15 ? 1 : y >= 10 ? 0.5 : 0; }},
@@ -221,7 +221,7 @@ async function ecrireExcel(ExcelJS, E, S, code) {
   ws.addRow(["Légal, départ volontaire", "C. trav. L1237-9, D1237-1", "½ mois après 10 ans, 1 mois après 15 ans, 1 mois ½ après 20 ans, 2 mois après 30 ans"]);
   ws.addRow(["Légal, mise à la retraite", "C. trav. L1237-7, R1234-2", "Indemnité légale de licenciement : ¼ de mois par année jusqu'à 10 ans, ⅓ au-delà"]);
   for (const [k, c] of Object.entries(CCN)) ws.addRow([c.nom, c.ref, c.note]);
-  ws.addRow([]); ws.addRow(["Les barèmes conventionnels sont repris de résumés publics : vérifiez le texte en vigueur sur Légifrance avant usage."]);
+  ws.addRow([]); ws.addRow(["Barèmes conventionnels vérifiés sur Légifrance le 2 janvier 2027, sans leurs clauses particulières : revoir le texte en vigueur avant usage."]);
   ws.getColumn(1).width = 44; ws.getColumn(2).width = 50; ws.getColumn(3).width = 110;
   ws = wb.addWorksheet("Table de mortalité"); head(ws, ["Âge", "Survivants femmes", "Survivants hommes"]);
   INSEE.F.forEach((f, i) => ws.addRow([i, f, INSEE.H[i]])); ws.addRow([]); ws.addRow([INSEE.source]);
@@ -267,7 +267,8 @@ function pdf(jsPDF, E, S, code, auteur) {
     ["Légal, mise à la retraite", "L1237-7, R1234-2", "1/4 de mois par année jusqu'à 10 ans, 1/3 au-delà"]].concat(Object.values(CCN).map(c => [c.nom, c.ref, c.note])), {columnStyles: {0: {cellWidth: 40}, 1: {cellWidth: 44}}, styles: {fontSize: 7.8, cellPadding: 1.4}});
   titre("7. Limites");
   ["Module en test : les résultats sont une première estimation à valider avant tout usage comptable.",
-   "Barèmes conventionnels repris de résumés publics et appliqués sans les clauses particulières (minima et maxima, conditions d'âge, ancienneté de branche) : à vérifier sur Légifrance.",
+   "Barèmes conventionnels vérifiés sur Légifrance le 2 janvier 2027 et appliqués sans les clauses particulières (minima et maxima, conditions d'âge, ancienneté de branche). Revoir le texte en vigueur avant usage.",
+   "Mise à la retraite : la contribution patronale ne porte que sur la part exonérée de cotisations. Pour les ruptures prenant effet à partir de 2027, l'exonération est limitée à un plafond annuel de la Sécurité sociale (48 900 € en 2027) ; l'excédent, soumis à cotisations, n'est pas modélisé.",
    "Salaire de référence calculé sur les seuls mois présents dans les DSN : primes annuelles et 13e mois versés hors période ne sont pas pris en compte.",
    "L'ancienneté retenue peut différer de l'ancienneté contractuelle (reprise d'ancienneté, transferts) : à rapprocher des contrats.",
    "Taux d'actualisation et rotation du personnel à justifier à la date d'arrêté (référence de taux, historique des sorties)."].forEach(t => para("• " + t));

@@ -40,7 +40,7 @@ L'onglet « Fin de carrière » évalue l'engagement d'indemnités de départ à
 
 - Données tirées des DSN : date de naissance, sexe, ancienneté (début de contrat, ou ancienneté dans l'entreprise du bloc 86 si elle est plus longue), statut, IDCC, salaires bruts.
 - Hypothèses réglables : date d'évaluation, départ volontaire ou mise à la retraite, âges de départ, taux d'actualisation, progression des salaires, charges, rotation par tranche d'âge (avec le taux observé dans les DSN), mortalité (table Insee 2023-2025), attribution linéaire ou selon la décision IFRIC de 2021.
-- Barème légal, ou barème conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405. Ces barèmes sont repris de résumés publics, sans les clauses particulières : vérifiez-les sur Légifrance.
+- Barème légal, ou barème conventionnel s'il est plus favorable pour les IDCC 0016, 0573 et 1405. Ces barèmes ont été vérifiés sur Légifrance le 2 janvier 2027 ; les clauses particulières ne sont pas reprises.
 - Sorties : détail par salarié, total par société et par catégorie, sensibilité au taux et à la progression des salaires, rapport PDF et classeur Excel générés dans le navigateur.
 
 ## Contre-calcul des cotisations (module en test)
@@ -84,7 +84,7 @@ L'onglet « Taxe sur les salaires » recalcule la taxe à partir des DSN dont la
 
 ## Variante en ligne de commande
 
-`dsn_audit.py` réalise les mêmes contrôles d'audit en Python (sans le bloc Indicateurs RH ni les modules IFC et Contre-calcul) : `pip install openpyxl`, puis `python dsn_audit.py DOSSIER_DSN --kit Kit_audit_social_v2.xlsx --code CLIENT-001`. Le mode d'emploi complet est dans [Mode_emploi_outil_DSN.md](Mode_emploi_outil_DSN.md).
+`dsn_audit.py` réalise les mêmes contrôles d'audit en Python (sans le bloc Indicateurs RH ni les modules IFC et Contre-calcul) : `pip install openpyxl`, puis `python dsn_audit.py DOSSIER_DSN --kit Kit_audit_social_v2.1.xlsx --code CLIENT-001`. Le mode d'emploi complet est dans [Mode_emploi_outil_DSN.md](Mode_emploi_outil_DSN.md).
 
 ## Confidentialité
 

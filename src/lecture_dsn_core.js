@@ -2,7 +2,7 @@
    Tout le traitement a lieu dans le navigateur : aucun fichier n'est envoyé. */
 (function (G) {
 "use strict";
-const VERSION = "1.9.1 bêta (janvier 2027)";
+const VERSION = "1.10 bêta (janvier 2027)";
 /* Paramètres par défaut : identiques au script Python dsn_audit.py */
 const DEFAUTS = {contingent: 220, majoration: 1.25, charges: 0.42, cddMax: 18, tpHebdo: 24, carence: 3, tolFin: 0,
   seuilFnal: 50, seuilCfp: 11, seuilVm: 11, initiales: true,
@@ -112,7 +112,7 @@ function Declaration(path, recs) {
   D.fin_mois = date(D.ent["S20.G00.05.007"] || "") || (D.mois ? new Date(Date.UTC(D.mois[0], D.mois[1] - 1, 28)) : null);
   D.siren = D.ent["S21.G00.06.001"] || "?";
   D.nic = D.ent["S21.G00.11.001"] || "";
-  D.ape = D.ent["S21.G00.06.003"] || "";
+  D.ape = D.ent["S21.G00.06.003"] || "";   // supprimée en norme P27V01 (DSN à partir de janvier 2027)
   D.idcc = D.ent["S21.G00.06.015"] || D.ent["S21.G00.11.022"] || "";
   return D;
 }
@@ -176,7 +176,7 @@ function analyser(files, P) {
         lignes.push({soc, siren: d.siren, nic: d.nic, mois: d.mois, fin_mois: d.fin_mois, nir, sal: lib, naiss,
           debut: date(c["001"] || ""), fin_prev: date(c["010"] || ""), statut: c["002"], nature: c["007"], dispo: c["008"],
           num: num_c, unite: c["011"], quot: num(c["013"]), modal: c["014"], motif: c["021"], classif: c["041"],
-          emploi: c["006"], pcs: c["004"] || "", at: c["043"], quot_ref: num(c["012"]), idcc_c: c["017"] || d.idcc, base: s51("010"), brut, hs_h: s51("017", "012"), hs_m: s51("017"),
+          emploi: c["006"], pcs: c["004"] || "", at: c["043"], quot_ref: num(c["012"]), idcc_c: c["017"] || d.idcc, base: s51("010"), brut, hs_h: s51("017", "012"), hs_m: s51("017"), hs_x: s51("036", "012"),
           fins: r62.map(x => [date(x["001"] || ""), x["002"]]), sexe,
           anc_j: (() => { const t = r86.filter(x => x["001"] === "07" && (x["002"] || "01") === "01"); const m = t.filter(x => x["005"] && x["005"] === num_c); const u = (m.length ? m : t).map(x => num(x["003"])); return u.length ? Math.max(...u) : null; })()});
       }
@@ -198,7 +198,7 @@ function societes(A) {
     const vmT = [...(ctps.get("900") || [])].filter(t => t && t !== "0.00").sort();
     const at = [...(A.taux_at[soc] || new Map())].sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(Boolean);
     const effMoy = eff.length ? r1(eff.reduce((a, b) => a + b, 0) / eff.length) : 0;
-    out.push({soc, siren, ape: ds[0].ape, idcc: [...new Set(ds.map(d => d.idcc))].sort(), etabs: [...new Set(ds.map(d => d.nic))].sort(),
+    out.push({soc, siren, ape: ds.map(d => d.ape).filter(Boolean).pop() || "", idcc: [...new Set(ds.map(d => d.idcc))].sort(), etabs: [...new Set(ds.map(d => d.nic))].sort(),
       mois, eff, eff_moy: effMoy, fnal, cfp, vm: ctps.has("900") ? "Oui" : "Non",
       vm_taux: vmT.map(t => t.replace(".", ",") + " %").join(", "), at: at.map(a => a.replace(".", ",") + " %")});
   }
@@ -209,10 +209,11 @@ function tests(A) {
   const tpMax = P.tpHebdo * 52 / 12;
   // HS
   const hs = new Map(), nb = {};
-  for (const l of L) { (nb[l.soc] = nb[l.soc] || new Set()).add(mkey(l.mois));
-    if (l.hs_h || l.hs_m) { const k = l.soc + "|" + l.nir; const h = hs.get(k) || {soc: l.soc, hh: 0, mm: 0, ms: new Set()}; h.hh += l.hs_h; h.mm += l.hs_m; h.ms.add(mkey(l.mois)); h.sal = l.sal; hs.set(k, h); } }
-  R.HS = [...hs.values()].map(h => { const n = nb[h.soc].size, proj = n ? h.hh * 12 / n : h.hh, t = h.hh ? h.mm / h.hh : 0;
-    return {soc: h.soc, sal: h.sal, heures: r2(h.hh), montant: r2(h.mm), mois_hs: h.ms.size, mois_couverts: n, projection: r1(proj),
+  // le contingent est annuel : cumul par salarié et par année civile. Type 036 (norme 2027) compté à part, son articulation avec le 017 étant à vérifier.
+  for (const l of L) { const an = l.mois[0], kn = l.soc + "|" + an; (nb[kn] = nb[kn] || new Set()).add(mkey(l.mois));
+    if (l.hs_h || l.hs_m || l.hs_x) { const k = kn + "|" + l.nir; const h = hs.get(k) || {soc: l.soc, nir: l.nir, an, hh: 0, mm: 0, hx: 0, ms: new Set()}; h.hx += l.hs_x; h.hh += l.hs_h; h.mm += l.hs_m; h.ms.add(mkey(l.mois)); h.sal = l.sal; hs.set(k, h); } }
+  R.HS = [...hs.values()].map(h => { const n = nb[h.soc + "|" + h.an].size, proj = n ? h.hh * 12 / n : h.hh, t = h.hh ? h.mm / h.hh : 0;
+    return {soc: h.soc, sal: h.sal, nir: h.nir, annee: h.an, heures_036: r2(h.hx), heures: r2(h.hh), montant: r2(h.mm), mois_hs: h.ms.size, mois_couverts: n, projection: r1(proj),
       depassement: r2(Math.max(0, h.hh - A.contingent)), depassement_proj: r1(Math.max(0, proj - A.contingent)), taux_base_estime: t ? r2(t / P.majoration) : null}; })
     .sort((a, b) => b.heures - a.heures);
   if (!T.hs) R.HS = [];
@@ -412,11 +413,11 @@ function indicateursRH(A) {
 }
 function synthese(A, S, R) {
   const c = A.contingent, dep = R.HS.filter(h => h.depassement > 0), ms = A.decls.map(d => d.mois).sort((a, b) => mkey(a) - mkey(b));
-  const P = A.P, ecarts = P.tests.taux ? S.filter(s => [s.fnal, s.cfp, s.vm].join() !== attendu(s.eff_moy, P).join()) : [];
+  const P = A.P, uniq = a => new Set(a.map(h => h.soc + "|" + h.nir)).size, ecarts = P.tests.taux ? S.filter(s => [s.fnal, s.cfp, s.vm].join() !== attendu(s.eff_moy, P).join()) : [];
   return {
     decls: A.decls.length, doublons: A.doublons.length, ignores: A.ignores.length, societes: S.length,
     periode: moisTxt(ms[0]) + " à " + moisTxt(ms[ms.length - 1]),
-    hs_sal: dep.length, hs_h: Math.round(dep.reduce((a, h) => a + h.depassement, 0)), hs_proj: R.HS.filter(h => h.depassement_proj > 0).length,
+    hs_sal: uniq(dep), hs_h: Math.round(dep.reduce((a, h) => a + h.depassement, 0)), hs_proj: uniq(R.HS.filter(h => h.depassement_proj > 0)), hs_036: r2(R.HS.reduce((a, h) => a + h.heures_036, 0)),
     cdd: R.CDD.length, cdd_al: R.CDD.filter(x => x.alerte.length).length, tp: R.TP.length, mineurs: R.Mineurs.length,
     postes: R.PostesAgg.length, postes_sal: R.Postes.length, multi: R.Multi.length, ecarts: ecarts.map(s => s.soc), sorties: R.Sorties.length,
     classif: Object.entries(R.Qualite).map(([k, v]) => [k, v.get("Classification conventionnelle absente") || 0, v.get("Contrats du dernier mois")]),
@@ -442,7 +443,7 @@ async function ecrireTests(ExcelJS, A, S, R, code) {
   const L = [["Outil", "Lecture DSN " + VERSION], ["Client", code], ["Date d'exécution", today.toLocaleDateString("fr-FR")],
     ["Déclarations lues", Y.decls], ["Doublons ignorés", Y.doublons], ["Fichiers non DSN ignorés", Y.ignores], ["Sociétés (SIREN)", Y.societes],
     ["Période", Y.periode], ["", ""], ["Test", "Résultat"],
-    ["C312 Heures supplémentaires", T.hs ? `${Y.hs_sal} salariés au-delà de ${c} h ; ${Y.hs_h} h au-delà ; ${Y.hs_proj} au-delà en projection annuelle` : NA],
+    ["C312 Heures supplémentaires", T.hs ? `${Y.hs_sal} salariés au-delà de ${c} h ; ${Y.hs_h} h au-delà ; ${Y.hs_proj} au-delà en projection annuelle${Y.hs_036 ? ` ; ${Y.hs_036} h déclarées en type 036, non ajoutées au cumul` : ""}` : NA],
     ["C304 / C305 CDD", T.cdd ? `${Y.cdd} CDD distincts ; ${Y.cdd_al} avec alerte` : NA], [`C306 Temps partiel < ${P.tpHebdo} h`, T.tp ? `${Y.tp} salariés` : NA],
     ["C204 Mineurs", T.mineurs ? `${Y.mineurs} salariés` : NA], ["C317 Plusieurs sociétés le même mois", T.multi ? `${Y.multi} cas` : NA],
     ["C419 Taux URSSAF", T.taux ? `${Y.ecarts.length} sociétés à analyser (voir Sociétés)` : NA],
@@ -453,7 +454,7 @@ async function ecrireTests(ExcelJS, A, S, R, code) {
       ...(T.rhEff ? [["Effectifs et mouvements", R.RH.parSoc.map(p => `${p.soc} : ${p.eff_fin} salariés (${String(p.etp_fin).replace(".", ",")} ETP), ${p.entrees} entrées, ${p.sorties} sorties, turnover ${String(p.turnover ?? "-").replace(".", ",")} %`).join(" ; ")]] : []),
       ...(T.rhAbs ? [["Absentéisme", R.RH.absSoc.map(a => `${a.soc} : ${a.arrets} arrêts, taux ${String(a.tx_global ?? "-").replace(".", ",")} %`).join(" ; ")]] : []),
       ...(T.rhQual ? [["Cohérence de la DSN", `${R.RH.qual.length} anomalie(s) à vérifier (onglet Cohérence DSN)`]] : [])] : []), ...(R.RH ? [["", ""]] : []),
-    ["Limites", "L'effectif est le nombre de salariés présents en fin de mois (hors mandataires), pas l'effectif moyen légal. Le contingent appliqué est celui saisi ; vérifier l'accord collectif. Les taux attendus supposent le gel des seuils levé : les confronter à l'onglet Entités du kit."]];
+    ["Limites", "L'effectif est le nombre de salariés présents en fin de mois (hors mandataires), pas l'effectif moyen légal. Le contingent appliqué est celui saisi ; vérifier l'accord collectif. Les taux attendus supposent le gel des seuils levé : les confronter à l'onglet Entités du kit. Le code APE n'est plus dans les DSN à partir de janvier 2027 : le relever sur sirene.gouv.fr."]];
   L.forEach(([a, b], i) => { ws.getCell(i + 1, 1).value = a; ws.getCell(i + 1, 1).font = {bold: true}; ws.getCell(i + 1, 2).value = b; ws.getCell(i + 1, 2).alignment = {wrapText: true, vertical: "top"}; });
   ws.getColumn(1).width = 36; ws.getColumn(2).width = 110;
   const pr = wb.addWorksheet("Paramètres");
@@ -476,9 +477,9 @@ async function ecrireTests(ExcelJS, A, S, R, code) {
     [...A.mensuel.values()].sort((a, b) => a.k[0].localeCompare(b.k[0]) || mkey(a.k[3]) - mkey(b.k[3]) || a.k[2].localeCompare(b.k[2])).map(x => [...x.k, ...cols.map(k => r2(x.v.get(k) || 0))]),
     [14, 11, 7, 9], "C418 : total brut et versements par mois et par établissement, à rapprocher du journal de paie et de la comptabilité.");
   }
-  if (T.hs) feuille("HS", ["Société", "Salarié", "Heures sup. cumulées", "Montant (€)", "Mois avec HS", "Mois couverts", "Projection 12 mois (h)", `Au-delà de ${c} h`, "Au-delà en projection", "Taux de base estimé (€/h)"],
-    R.HS.map(h => [h.soc, h.sal, h.heures, h.montant, h.mois_hs, h.mois_couverts, h.projection, h.depassement, h.depassement_proj, h.taux_base_estime]),
-    [14, 22, 12, 12, 8, 8, 12, 12, 12, 12], `C312 : rubrique S21.G00.51.011 = 017. Contingent retenu : ${c} h. Taux de base estimé = montant des HS / heures / ${String(P.majoration).replace('.', ',')}.`);
+  if (T.hs) feuille("HS", ["Société", "Salarié", "Heures sup. cumulées", "Montant (€)", "Mois avec HS", "Mois couverts", "Projection 12 mois (h)", `Au-delà de ${c} h`, "Au-delà en projection", "Taux de base estimé (€/h)", "Année", "Heures type 036 (à part)"],
+    R.HS.map(h => [h.soc, h.sal, h.heures, h.montant, h.mois_hs, h.mois_couverts, h.projection, h.depassement, h.depassement_proj, h.taux_base_estime, h.annee, h.heures_036 || null]),
+    [14, 22, 12, 12, 8, 8, 12, 12, 12, 12, 8, 14], `C312 : rubrique S21.G00.51.011 = 017, cumul par année civile. Le type 036 (norme 2027, heures exclues des réductions de cotisations) est compté à part : vérifier qu'il n'est pas déjà inclus dans le 017. Contingent retenu : ${c} h. Taux de base estimé = montant des HS / heures / ${String(P.majoration).replace('.', ',')}.`);
   if (T.cdd) feuille("CDD", ["Société", "Salarié", "Début", "Fin prévue", "Fin réelle", "Durée (mois)", "Motif", "Libellé du motif", "Dispositif", "Emploi", "Alertes"],
     R.CDD.map(x => [x.soc, x.sal, x.debut, x.fin_prev, x.fin_reelle, x.duree, x.motif, MOTIF_CDD[x.motif] || "", DISPO_ALT[x.dispo] || "", x.emploi, x.alerte.join(" ; ")]),
     [14, 22, 11, 11, 11, 8, 6, 28, 18, 26, 40], "C304 / C305 : rubriques S21.G00.40.007 = 02, .021, .010 et S21.G00.62.");
@@ -612,11 +613,11 @@ async function remplirKit(JSZip, Parser, Serializer, kitBytes, A, S, R, code) {
   S.slice(0, 15).forEach((s, i) => { const r = 6 + i;
     [s.soc, s.siren, s.ape, s.idcc.join(", "), s.eff_moy].forEach((v, j) => at(E, r, j + 1, v));
     at(E, r, 21, s.fnal); at(E, r, 22, s.cfp); at(E, r, 23, s.vm); at(E, r, 24, s.at[0] || null);
-    at(E, r, 27, "Effectif = salariés en fin de mois selon la DSN : remplacer par l'effectif moyen légal N-1. Saisir les 1res années de seuil." + (s.at.length > 1 ? " Autres taux AT : " + s.at.slice(1).join(", ") : "")); });
+    at(E, r, 27, "Effectif = salariés en fin de mois selon la DSN : remplacer par l'effectif moyen légal N-1. Saisir les 1res années de seuil." + (s.ape ? "" : " Code APE absent : rubrique supprimée des DSN à partir de janvier 2027, à relever sur sirene.gouv.fr.") + (s.at.length > 1 ? " Autres taux AT : " + s.at.slice(1).join(", ") : "")); });
   const row = {}; for (let r = 8; r < 200; r++) { const v = get(C, "A" + r); if (v) row[v] = r; }
   const res = (id, r1_, com) => { if (row[id]) { at(C, row[id], 13, r1_); at(C, row[id], 14, "Tests_DSN"); at(C, row[id], 15, com); } };
-  const c = A.contingent, dep = R.HS.filter(h => h.depassement > 0), hsH = Math.round(dep.reduce((a, h) => a + h.depassement, 0));
-  if (T.hs) res("C312", dep.length ? "Non conforme" : "Conforme", dep.length ? `${dep.length} salariés au-delà de ${c} h (${hsH} h). Contrôler l'accord sur le contingent et les repos.` : `Aucun salarié au-delà de ${c} h sur la période`);
+  const c = A.contingent, dep = R.HS.filter(h => h.depassement > 0), hsH = Math.round(dep.reduce((a, h) => a + h.depassement, 0)), depN = new Set(dep.map(h => h.soc + "|" + h.nir)).size;
+  if (T.hs) res("C312", dep.length ? "Non conforme" : "Conforme", dep.length ? `${depN} salariés au-delà de ${c} h (${hsH} h). Contrôler l'accord sur le contingent et les repos.` : `Aucun salarié au-delà de ${c} h sur la période`);
   const acc = counter(); R.CDD.filter(x => x.motif === "02").forEach(x => inc(acc, x.soc));
   if (T.cdd) res("C304", acc.size ? "À surveiller" : "Conforme", "CDD pour accroissement par société : " + [...acc].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + " " + v).join(", "));
   const al = R.CDD.filter(x => x.alerte.length).length;
@@ -633,10 +634,10 @@ async function remplirKit(JSZip, Parser, Serializer, kitBytes, A, S, R, code) {
   if (dep.length) {
     const val = dep.reduce((a, h) => a + h.depassement * (h.taux_base_estime || 0), 0);
     at(K, 6, 2, "C312"); at(K, 6, 4, `Contingent de ${c} h dépassé sans contrepartie en repos visible (${hsH} h au-delà)`);
-    at(K, 6, 5, `${dep.length} salariés (détail n° 1)`); at(K, 6, 6, "Rappel de salaire"); at(K, 6, 7, "Critique");
+    at(K, 6, 5, `${depN} salariés (détail n° 1)`); at(K, 6, 6, "Rappel de salaire"); at(K, 6, 7, "Critique");
     at(K, 6, 14, Math.round(val * (1 + charges)));
     at(K, 6, 16, "Vérifier l'accord fixant le contingent ; à défaut, ouvrir les repos (100 % au-delà de 20 salariés) et consulter le CSE"); at(K, 6, 19, "À traiter");
-    dep.forEach((h, i) => { const r = 5 + i; [1, h.soc, h.sal.split(" ").slice(0, 2).join(" "), "Période DSN", h.depassement, h.taux_base_estime].forEach((v, j) => at(D, r, j + 1, v));
+    dep.forEach((h, i) => { const r = 5 + i; [1, h.soc, h.sal.split(" ").slice(0, 2).join(" "), "Année " + h.annee, h.depassement, h.taux_base_estime].forEach((v, j) => at(D, r, j + 1, v));
       at(D, r, 8, "Heures au-delà du contingent × taux de base estimé (repos à 100 %)"); });
   }
   for (const n in docs) zip.file(sheets[n], X.serializeToString(docs[n]));
